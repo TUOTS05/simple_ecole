@@ -32,7 +32,8 @@ class CrecheIncidentController extends Controller
         $status = $request->query('status');
 
         $base = CareIncident::where('school_id', $school->id)
-            ->whereHas('student.classes', fn ($q) => $q->whereIn('school_classes.id', $groupIds));
+            // La responsable voit tous les incidents, y compris ceux d'enfants passés en maternelle.
+            ->when(! $request->user()->hasPermission('creche.manage'), fn ($q) => $q->whereHas('student', fn ($s) => $s->inGroups($groupIds)));
 
         $incidents = (clone $base)
             ->when($status && isset(CareIncident::STATUSES[$status]), fn ($q) => $q->where('status', $status))
@@ -57,7 +58,7 @@ class CrecheIncidentController extends Controller
     {
         $this->school();
         $groupIds = $request->user()->accessibleCrecheClassIds();
-        $children = Student::whereHas('classes', fn ($q) => $q->whereIn('school_classes.id', $groupIds))
+        $children = Student::inGroups($groupIds)
             ->orderBy('first_name')->get()
             ->filter(fn (Student $child) => Gate::allows('recordCrecheJournal', $child))
             ->values();

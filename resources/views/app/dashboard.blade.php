@@ -26,6 +26,29 @@
         </p>
     </div>
 
+    @if(session('current_school')?->isCreche())
+    @can('creche.manage')
+    @php
+        $crecheSchoolId = session('current_school_id');
+        $crecheGroupIds = \App\Models\SchoolClass::where('school_id', $crecheSchoolId)->creche()->pluck('id')->all();
+        $crecheEnrolled = \App\Models\Student::where('school_id', $crecheSchoolId)->inGroups($crecheGroupIds)->count();
+        $crechePresent = \App\Models\CrecheAttendance::where('school_id', $crecheSchoolId)->whereDate('date', today())->where('status', 'present')->count();
+        $crechePending = \App\Models\CareIncident::where('school_id', $crecheSchoolId)->where('status', 'declared')->count();
+    @endphp
+    <!-- Crèche aujourd'hui -->
+    <a href="{{ route('app.creche.dashboard') }}" class="block mb-6 bg-pink-50 border border-pink-200 rounded-xl p-4 hover:shadow-md transition">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="font-bold text-gray-800">🍼 Crèche aujourd'hui</span>
+            <span class="text-sm text-gray-700">
+                <strong>{{ $crechePresent }}</strong> présent(s) sur <strong>{{ $crecheEnrolled }}</strong> inscrit(s)
+                @if($crechePending) · <span class="text-amber-800 font-semibold">⚠ {{ $crechePending }} incident(s) à valider</span>@endif
+            </span>
+            <span class="text-sm text-primary font-semibold">Tableau de bord crèche →</span>
+        </div>
+    </a>
+    @endcan
+    @endif
+
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- KPIs PRINCIPAUX -->
     <!-- ═══════════════════════════════════════════════════════════════ -->

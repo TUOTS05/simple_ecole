@@ -4,10 +4,13 @@ namespace App\Http\Controllers\App;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Extra;
 use App\Models\School;
 use App\Models\SchoolClass;
+use App\Services\CrecheLatePickupBilling;
 use App\Services\CrecheParentNotifier;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Crèche > Paramètres : groupes d'âge proposés, horaires par défaut, contrôle de capacité.
@@ -37,6 +40,10 @@ class CrecheSettingsController extends Controller
                 'checked' => (bool) old("notify_{$event}", $school->setting("creche.notify_{$event}")),
             ])->all(),
             'smsEnabled' => (bool) $school->sms_enabled,
+            'lateActions' => CrecheLatePickupBilling::ACTIONS,
+            'lateAction' => old('late_pickup_action', $school->setting('creche.late_pickup_action')),
+            'lateExtraId' => (int) old('late_pickup_extra_id', $school->setting('creche.late_pickup_extra_id')),
+            'extras' => Extra::where('school_id', $school->id)->orderBy('name')->get(['id', 'name', 'overage_rate_per_minute']),
             // Niveaux encore portés par des groupes : on prévient avant qu'ils disparaissent de la liste.
             'levelsInUse' => SchoolClass::where('school_id', $school->id)->creche()->distinct()->pluck('level')->all(),
         ]);
@@ -59,7 +66,10 @@ class CrecheSettingsController extends Controller
             'diaper_interval_hours' => 'nullable|integer|min:1|max:8',
             'development_domains' => 'nullable|string|max:2000',
             'incidents_parent_visibility' => 'nullable|in:validated,none',
+            'late_pickup_action' => ['nullable', Rule::in(array_keys(CrecheLatePickupBilling::ACTIONS))],
+            'late_pickup_extra_id' => ['nullable', 'integer', Rule::exists('extras', 'id')->where('school_id', $school->id)],
         ], [
+            'late_pickup_extra_id.exists' => 'Cet extra n\'existe pas dans votre école.',
             'levels.required' => 'Indiquez au moins un groupe d\'âge.',
             'closing_time.after' => 'L\'heure de fermeture doit être après l\'heure d\'ouverture.',
             'diaper_interval_hours.max' => 'Le délai entre deux changes doit être de 8 heures au plus.',
@@ -103,7 +113,11 @@ class CrecheSettingsController extends Controller
             'diaper_interval_hours' => (int) ($v['diaper_interval_hours'] ?? $school->setting('creche.diaper_interval_hours')),
             'development_domains' => $parsed['development_domains'],
             'incidents_parent_visibility' => $v['incidents_parent_visibility'] ?? $school->setting('creche.incidents_parent_visibility'),
-        ], $this->notificationSettings($request, $school));
+        ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v));
+
+        if (($settings['creche']['late_pickup_action'] ?? 'flag') !== 'flag' && empty($settings['creche']['late_pickup_extra_id'])) {
+            return back()->withErrors(['late_pickup_extra_id' => 'Choisissez l\'extra « garde prolongée » qui porte le tarif du dépassement.'])->withInput();
+        }
         $school->settings = $settings;
         $school->save();
 
@@ -124,6 +138,19 @@ class CrecheSettingsController extends Controller
         }
 
         return $settings;
+    }
+
+    /** Garde prolongée : prise en compte seulement si la section était dans le formulaire. */
+    private function latePickupSettings(Request $request, array $v): array
+    {
+        if (! $request->has('late_pickup_form')) {
+            return [];
+        }
+
+        return [
+            'late_pickup_action' => $v['late_pickup_action'] ?? 'flag',
+            'late_pickup_extra_id' => isset($v['late_pickup_extra_id']) ? (int) $v['late_pickup_extra_id'] : null,
+        ];
     }
 
     /** Une valeur par ligne, sans doublons ni lignes vides. */

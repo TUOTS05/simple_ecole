@@ -90,7 +90,7 @@ class CareJournalService
                 $event->fill($this->attributesFor($type, $input));
                 $event->school_id = $student->school_id;
                 $event->student_id = $student->id;
-                $event->school_class_id = $student->classes()->where('cycle', 'creche')->value('school_classes.id');
+                $event->school_class_id = $student->currentCrecheGroups()->value('school_classes.id');
                 $event->staff_id = $user->id;
                 $event->save();
 

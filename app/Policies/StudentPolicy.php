@@ -35,7 +35,7 @@ class StudentPolicy
             return false;
         }
 
-        $groupIds = $student->classes()->where('cycle', 'creche')->pluck('school_classes.id')->map(fn ($id) => (int) $id)->all();
+        $groupIds = $student->currentCrecheGroups()->pluck('school_classes.id')->map(fn ($id) => (int) $id)->all();
 
         return (bool) array_intersect($groupIds, $user->accessibleCrecheClassIds());
     }

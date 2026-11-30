@@ -187,8 +187,21 @@ class SchoolClass extends Model
 
     public function getNextLevel(): ?string
     {
+        // Crèche : groupe d'âge suivant, puis entrée en maternelle (TPS si l'école en a, sinon PS).
+        if ($this->isCreche()) {
+            $crecheLevels = $this->school?->crecheLevels() ?? [];
+            $index = array_search($this->level, $crecheLevels, true);
+            if ($index !== false && $index < count($crecheLevels) - 1) {
+                return $crecheLevels[$index + 1];
+            }
+
+            $hasTps = SchoolClass::where('school_id', $this->school_id)->where('level', 'TPS')->exists();
+
+            return $hasTps ? 'TPS' : 'PS';
+        }
+
         // Ordre logique des niveaux dans votre établissement
-        $levels = ['PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'];
+        $levels = ['TPS', 'PS', 'MS', 'GS', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'];
         $currentIndex = array_search($this->level, $levels);
 
         if ($currentIndex !== false && $currentIndex < count($levels) - 1) {

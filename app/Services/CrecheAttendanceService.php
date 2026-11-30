@@ -22,7 +22,10 @@ use DomainException;
  */
 class CrecheAttendanceService
 {
-    public function __construct(private CrecheParentNotifier $notifier) {}
+    public function __construct(
+        private CrecheParentNotifier $notifier,
+        private CrecheLatePickupBilling $latePickups,
+    ) {}
 
     public function today(Student $student): ?CrecheAttendance
     {
@@ -188,6 +191,9 @@ class CrecheAttendanceService
             ]
         );
 
+        // Garde prolongée : dépassement noté ou facturé sur l'extra choisi (Crèche > Paramètres).
+        $this->latePickups->handle($student, $attendance, $closing);
+
         $this->notifier->departure($student, $leftAt->format('H:i'), $pickup->full_name);
 
         return ['allowed' => true, 'reason' => null, 'attendance' => $attendance];
@@ -196,7 +202,7 @@ class CrecheAttendanceService
     /** Groupe de crèche de l'enfant (une présence crèche n'a de sens que dans un groupe). */
     public function groupOf(Student $student): SchoolClass
     {
-        $group = $student->classes()->where('cycle', 'creche')->with('school')->first();
+        $group = $student->currentCrecheGroups()->with('school')->first();
 
         if (! $group) {
             throw new DomainException("{$student->first_name} n'est inscrit(e) dans aucun groupe de crèche.");

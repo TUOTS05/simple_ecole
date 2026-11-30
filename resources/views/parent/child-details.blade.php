@@ -148,7 +148,7 @@
         @endpush
     @endif
 
-    @if($student->classes()->where('cycle', 'creche')->exists())
+    @if($student->crecheClass() || $student->hasCrecheHistory())
     <!-- Crèche : carnet de vie -->
     <a href="{{ route('parent.creche.day', $student->id) }}" class="block bg-pink-50 border border-pink-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
         <div class="flex items-center gap-4">

@@ -349,7 +349,7 @@ class CrecheJournalController extends Controller
     private function childrenOf(SchoolClass $group): Collection
     {
         return Student::where('school_id', $group->school_id)
-            ->whereHas('classes', fn ($q) => $q->where('school_classes.id', $group->id))
+            ->inGroups([$group->id])
             ->with([
                 'careProfile',
                 'crecheAttendances' => fn ($q) => $q->whereDate('date', today()),

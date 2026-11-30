@@ -8,6 +8,7 @@ use App\Models\GouterInstallment;
 use App\Models\GouterPayment;
 use App\Models\GouterRate;
 use App\Models\GouterSubscription;
+use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\SchoolYear;
 use App\Models\Student;
@@ -27,7 +28,7 @@ class GouterController extends Controller
         $schoolId = session('current_school_id');
 
         $classes = SchoolClass::where('school_id', $schoolId)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -119,7 +120,7 @@ class GouterController extends Controller
         $schoolYearId = $request->get('school_year_id', SchoolYear::where('is_active', true)->value('id'));
 
         $classes = SchoolClass::where('school_id', $schoolId)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get();
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
@@ -140,9 +141,9 @@ class GouterController extends Controller
         ]);
 
         $class = SchoolClass::where('school_id', $schoolId)->findOrFail($validated['school_class_id']);
-        if (strtolower($class->cycle) !== 'maternelle') {
+        if (! in_array(strtolower($class->cycle), $this->gouterCycles(), true)) {
             return back()->withErrors([
-                'school_class_id' => 'Le goûter est réservé aux classes de maternelle.',
+                'school_class_id' => 'Le goûter est réservé aux classes de maternelle et aux groupes de crèche.',
             ])->withInput();
         }
 
@@ -178,7 +179,7 @@ class GouterController extends Controller
     {
         $rate = GouterRate::where('school_id', session('current_school_id'))->findOrFail($id);
         $classes = SchoolClass::where('school_id', $rate->school_id)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get();
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
@@ -256,7 +257,7 @@ class GouterController extends Controller
 
         $subscriptions = $query->get();
         $classes = SchoolClass::where('school_id', $schoolId)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get();
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
@@ -409,7 +410,7 @@ class GouterController extends Controller
 
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
         $classes = SchoolClass::where('school_id', $schoolId)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get();
 
@@ -605,12 +606,18 @@ class GouterController extends Controller
 
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
         $allClasses = SchoolClass::where('school_id', $schoolId)
-            ->whereRaw('LOWER(cycle) = ?', ['maternelle'])
+            ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')
             ->get();
 
         return view('app.gouter.reports.unpaid_by_class', compact(
             'classes', 'globalStats', 'schoolYears', 'schoolYearId', 'allClasses', 'filterClassId'
         ));
+    }
+
+    /** Cycles ayant droit au goûter : maternelle, et crèche si l'école en a une. */
+    private function gouterCycles(): array
+    {
+        return School::find(session('current_school_id'))?->gouterCycles() ?? ['maternelle'];
     }
 }

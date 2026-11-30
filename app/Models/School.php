@@ -195,6 +195,12 @@ class School extends Model
         return $this->structureList() === ['creche'];
     }
 
+    /** Cycles qui ont droit au goûter : la maternelle et, si elle est active, la crèche. */
+    public function gouterCycles(): array
+    {
+        return array_values(array_intersect(['creche', 'maternelle'], $this->structureList())) ?: ['maternelle'];
+    }
+
     /** Groupes d'âge de la crèche (paramétrables dans Crèche > Paramètres). */
     public function crecheLevels(): array
     {

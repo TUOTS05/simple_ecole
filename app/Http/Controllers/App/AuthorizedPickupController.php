@@ -21,7 +21,7 @@ class AuthorizedPickupController extends Controller
     public function store(Request $request, Student $student)
     {
         Gate::authorize('updateCrecheRecord', $student);
-        abort_unless($student->classes()->where('cycle', 'creche')->exists(), 404);
+        abort_unless($student->currentCrecheGroups()->exists(), 404);
 
         $validated = $this->validatePickup($request);
 

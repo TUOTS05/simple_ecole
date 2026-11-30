@@ -27,7 +27,7 @@ class CrecheDepartureController extends Controller
         $search = trim((string) $request->query('search'));
 
         $children = Student::where('school_id', $school->id)
-            ->whereHas('classes', fn ($q) => $q->whereIn('school_classes.id', $groupIds))
+            ->inGroups($groupIds)
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('first_name', 'like', "%{$search}%")
                 ->orWhere('last_name', 'like', "%{$search}%")

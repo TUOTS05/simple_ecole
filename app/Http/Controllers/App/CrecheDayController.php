@@ -34,7 +34,7 @@ class CrecheDayController extends Controller
 
         $children = $group
             ? Student::where('school_id', $school->id)
-                ->whereHas('classes', fn ($q) => $q->where('school_classes.id', $group->id))
+                ->inGroups([$group->id])
                 ->with([
                     'careProfile',
                     'authorizedPickups' => fn ($q) => $q->where('status', 'authorized')->orderBy('last_name'),
@@ -101,7 +101,7 @@ class CrecheDayController extends Controller
     /** Retour sur le groupe de l'enfant dans « Présences du jour ». */
     private function back(Student $student)
     {
-        $group = $student->classes()->where('cycle', 'creche')->value('school_classes.id');
+        $group = $student->currentCrecheGroups()->value('school_classes.id');
 
         return redirect()->route('app.creche.today', ['group' => $group]);
     }

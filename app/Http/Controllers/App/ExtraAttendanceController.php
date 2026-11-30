@@ -5,7 +5,6 @@ namespace App\Http\Controllers\App;
 use App\Http\Controllers\Controller;
 use App\Models\Extra;
 use App\Models\ExtraAttendance;
-use App\Models\ExtraInstallment;
 use App\Models\ExtraSubscription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -156,23 +155,7 @@ class ExtraAttendanceController extends Controller
             return back()->withErrors(['error' => 'Ce dépassement a déjà été facturé.']);
         }
 
-        $subscription = $attendance->subscription;
-
-        ExtraInstallment::create([
-            'extra_subscription_id' => $subscription->id,
-            'period' => 'depassement-'.$attendance->date->format('Y-m-d'),
-            'amount' => $attendance->overage_amount,
-            'paid_amount' => 0,
-            'due_date' => now(),
-            'status' => 'pending',
-        ]);
-
-        $subscription->total_amount += $attendance->overage_amount;
-        $subscription->save();
-        $subscription->recalculateAmounts();
-
-        $attendance->overage_billed_at = now();
-        $attendance->save();
+        $attendance->billOverage();
 
         return back()->with('success', '✅ Dépassement facturé avec succès ('.number_format($attendance->overage_amount, 0, ',', ' ').' FCFA).');
     }

@@ -9,6 +9,7 @@ use App\Http\Controllers\App\ClassFeeController;
 use App\Http\Controllers\App\CrecheAssignmentController;
 use App\Http\Controllers\App\CrecheAttendanceController;
 use App\Http\Controllers\App\CrecheChildController;
+use App\Http\Controllers\App\CrecheDashboardController;
 use App\Http\Controllers\App\CrecheDayController;
 use App\Http\Controllers\App\CrecheDepartureController;
 use App\Http\Controllers\App\CrecheDevelopmentController;
@@ -316,6 +317,8 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
         ->whereNumber('number')->name('students.document');
 
     Route::middleware('permission:creche.manage')->prefix('creche')->name('creche.')->group(function () {
+        Route::get('/dashboard', [CrecheDashboardController::class, 'index'])->name('dashboard');
+
         Route::get('/assignments', [CrecheAssignmentController::class, 'index'])->name('assignments.index');
         Route::post('/assignments', [CrecheAssignmentController::class, 'store'])->name('assignments.store');
         Route::delete('/assignments/{assignment}', [CrecheAssignmentController::class, 'destroy'])->name('assignments.destroy');

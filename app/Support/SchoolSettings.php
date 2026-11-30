@@ -96,6 +96,9 @@ class SchoolSettings
             'notify_departure' => false,
             'notify_incident' => true,
             'notify_summary' => false,
+            // Garde prolongée (départ après la fermeture) : flag | record | bill, et l'extra utilisé
+            'late_pickup_action' => 'flag',
+            'late_pickup_extra_id' => null,
         ],
     ];
 

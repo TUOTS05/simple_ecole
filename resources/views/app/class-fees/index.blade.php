@@ -38,7 +38,7 @@
                         <tr class="hover:bg-gray-50 transition">
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm font-semibold text-gray-900">{{ $class->name }}</div>
-                                <div class="text-xs text-gray-500">{{ ucfirst($class->cycle ?? '') }} - {{ ucfirst($class->level ?? '') }}</div>
+                                <div class="text-xs text-gray-500">{{ $class->cycle_label }} - {{ ucfirst($class->level ?? '') }}</div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="text-sm font-bold text-gray-900">

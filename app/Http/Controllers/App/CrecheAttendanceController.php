@@ -39,9 +39,7 @@ class CrecheAttendanceController extends Controller
         $students = collect();
         if ($classId) {
             $students = Student::where('school_id', $schoolId)
-                ->whereHas('classes', function ($q) use ($classId) {
-                    $q->where('school_classes.id', $classId);
-                })
+                ->inGroups([(int) $classId])
                 ->with(['crecheAttendances' => fn ($q) => $q->whereDate('date', $date)])
                 ->orderBy('last_name')
                 ->orderBy('first_name')
@@ -80,7 +78,7 @@ class CrecheAttendanceController extends Controller
 
         // Seuls les enfants du groupe peuvent être pointés (pas un identifiant modifié à la main).
         $studentIds = Student::where('school_id', $schoolId)
-            ->whereHas('classes', fn ($q) => $q->where('school_classes.id', $classId))
+            ->inGroups([$classId])
             ->pluck('id')
             ->all();
 

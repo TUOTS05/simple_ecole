@@ -107,10 +107,61 @@ class Student extends Model
         return $this->hasMany(CareEvent::class);
     }
 
+    /**
+     * Groupes de crèche ACTUELS de l'enfant : rattachement de l'année scolaire active, ou sans
+     * année (inscription en cours d'année). Après le passage en maternelle, l'ancien groupe
+     * (daté de l'année écoulée) n'est plus actuel : l'enfant quitte les écrans de la crèche,
+     * son historique reste accessible.
+     */
+    public function currentCrecheGroups(): BelongsToMany
+    {
+        $yearId = self::activeYearIdFor($this->school_id);
+
+        return $this->classes()->where('cycle', 'creche')->where(fn ($q) => $q
+            ->whereNull('student_school_class.school_year_id')
+            ->when($yearId, fn ($q) => $q->orWhere('student_school_class.school_year_id', $yearId)));
+    }
+
     /** Groupe de crèche actuel de l'enfant, s'il en a un. */
     public function crecheClass(): ?SchoolClass
     {
-        return $this->classes->firstWhere('cycle', 'creche');
+        $yearId = self::activeYearIdFor($this->school_id);
+
+        return $this->classes->first(fn (SchoolClass $class) => $class->cycle === 'creche'
+            && ($class->pivot->school_year_id === null || (int) $class->pivot->school_year_id === $yearId));
+    }
+
+    /** L'enfant a un passé à la crèche (dossier ou journal), même s'il n'y est plus. */
+    public function hasCrecheHistory(): bool
+    {
+        return $this->careProfile()->exists() || $this->careEvents()->exists() || $this->crecheAttendances()->exists();
+    }
+
+    /** Enfants actuellement dans l'un de ces groupes (voir currentCrecheGroups). */
+    public function scopeInGroups($query, array $groupIds)
+    {
+        $yearId = self::activeYearIdFor(auth()->user()?->school_id);
+
+        return $query->whereHas('classes', fn ($q) => $q->whereIn('school_classes.id', $groupIds)->where(fn ($q) => $q
+            ->whereNull('student_school_class.school_year_id')
+            ->when($yearId, fn ($q) => $q->orWhere('student_school_class.school_year_id', $yearId))));
+    }
+
+    /** Année scolaire active d'une école (celle chargée par CheckTenant pour la requête, sinon en base). */
+    public static function activeYearIdFor(?int $schoolId): ?int
+    {
+        if (! $schoolId) {
+            return null;
+        }
+
+        $current = app()->bound('current_school_year') ? app('current_school_year') : null;
+        if ($current && (int) $current->school_id === (int) $schoolId) {
+            return (int) $current->id;
+        }
+
+        $id = SchoolYear::where('school_id', $schoolId)->where('is_active', true)->value('id');
+
+        return $id ? (int) $id : null;
     }
 
     public function enrollments(): HasMany

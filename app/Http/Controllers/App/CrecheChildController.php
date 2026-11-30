@@ -35,7 +35,7 @@ class CrecheChildController extends Controller
         }
 
         $children = Student::where('school_id', $school->id)
-            ->whereHas('classes', fn ($q) => $q->whereIn('school_classes.id', $groupId ? [$groupId] : $groupIds))
+            ->inGroups($groupId ? [$groupId] : $groupIds)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->string('search');
                 $q->where(fn ($q) => $q->where('first_name', 'like', "%{$search}%")
@@ -65,7 +65,8 @@ class CrecheChildController extends Controller
             'student' => $student,
             'profile' => $student->careProfile ?? new ChildCareProfile,
             'pickups' => $pickups,
-            'canEdit' => Gate::allows('updateCrecheRecord', $student),
+            // Un enfant passé en maternelle garde son historique crèche, en lecture seule.
+            'canEdit' => $student->crecheClass() !== null && Gate::allows('updateCrecheRecord', $student),
             'relationships' => AuthorizedPickup::RELATIONSHIPS,
         ]);
     }
@@ -75,6 +76,7 @@ class CrecheChildController extends Controller
         $school = $this->school();
         $this->ensureCrecheChild($student);
         Gate::authorize('updateCrecheRecord', $student);
+        abort_unless($student->crecheClass(), 403, "Cet enfant n'est plus à la crèche : son dossier est en lecture seule.");
 
         return view('app.creche.children.edit', [
             'student' => $student,
@@ -88,6 +90,7 @@ class CrecheChildController extends Controller
         $school = $this->school();
         $this->ensureCrecheChild($student);
         Gate::authorize('updateCrecheRecord', $student);
+        abort_unless($student->crecheClass(), 403, "Cet enfant n'est plus à la crèche : son dossier est en lecture seule.");
 
         $text = 'nullable|string|max:2000';
         $validated = $request->validate([
@@ -153,7 +156,7 @@ class CrecheChildController extends Controller
     /** Le dossier crèche n'existe que pour un enfant inscrit dans un groupe de crèche. */
     private function ensureCrecheChild(Student $student): void
     {
-        abort_unless($student->classes()->where('cycle', 'creche')->exists(), 404);
+        abort_unless($student->currentCrecheGroups()->exists() || $student->hasCrecheHistory(), 404);
     }
 
     private function school(): School

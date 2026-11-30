@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Nouveau Tarif Goûter')
-@section('page_title', 'Créer un Tarif de Goûter (Maternelle)')
+@section('page_title', 'Créer un Tarif de Goûter')
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6" x-data="gouterRateForm()">
@@ -14,13 +14,13 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Classe (Maternelle) *</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Classe ou groupe (maternelle / crèche) *</label>
                     <select name="school_class_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
                         <option value="">-- Choisir --</option>
                         @forelse($classes as $class)
                             <option value="{{ $class->id }}">{{ $class->name }}</option>
                         @empty
-                            <option value="" disabled>Aucune classe de maternelle trouvée</option>
+                            <option value="" disabled>Aucune classe de maternelle ni groupe de crèche trouvé</option>
                         @endforelse
                     </select>
                 </div>

@@ -22,7 +22,7 @@ class CareIncidentService
         $incident = new CareIncident($data);
         $incident->school_id = $student->school_id;
         $incident->student_id = $student->id;
-        $incident->school_class_id = $student->classes()->where('cycle', 'creche')->value('school_classes.id');
+        $incident->school_class_id = $student->currentCrecheGroups()->value('school_classes.id');
         $incident->reported_by = $user->id;
         $incident->status = 'declared';
         $incident->save();

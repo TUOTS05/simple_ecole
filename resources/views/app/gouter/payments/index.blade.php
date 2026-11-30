@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Paiements Goûter')
-@section('page_title', 'Paiements du Goûter (Maternelle)')
+@section('page_title', 'Paiements du Goûter')
 
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6" x-data="gouterPaymentForm()">

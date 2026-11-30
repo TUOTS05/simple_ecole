@@ -47,7 +47,7 @@ class Permissions
         ],
         'Services' => [
             'canteen.manage' => 'Cantine scolaire (tarifs, inscriptions, paiements)',
-            'gouter.manage' => 'Goûter maternelle',
+            'gouter.manage' => 'Goûter (maternelle et crèche)',
             'extras.manage' => 'Configurer les extras (catalogue, tarifs, stocks)',
             'extras.billing' => 'Inscriptions, paiements et remboursements des extras',
             'extras.canteen' => 'Extras cantine : présences et menus',
@@ -105,6 +105,7 @@ class Permissions
         'extras.canteen' => 'extras.attendances.index',
         'extras.transport' => 'extras.transport.vehicles.index',
         'extras.billing' => 'extras.subscriptions.index',
+        'creche.manage' => 'app.creche.dashboard',
         'creche.journal' => 'app.creche.journal',
         'creche.attendance' => 'app.creche.today',
         'classes.manage' => 'app.classes.index',

@@ -94,7 +94,9 @@ class EndOfYearController extends Controller
         } else {
             // Création de secours (ex: décision prise avant la saisie des notes)
             // On met average = 0.00 pour satisfaire la contrainte NOT NULL de PostgreSQL
-            ReportCard::create([
+            // created_by est obligatoire mais non assignable en masse : sans lui, la décision d'un
+            // élève sans bulletin (ex. un enfant de crèche) échouait.
+            $reportCard = new ReportCard([
                 'student_id' => $student->id,
                 'school_year_id' => $currentYear->id,
                 'school_id' => auth()->user()->school_id,
@@ -109,6 +111,8 @@ class EndOfYearController extends Controller
                 'director_comment' => $request->comment,
                 'director_signed' => true,
             ]);
+            $reportCard->created_by = auth()->id();
+            $reportCard->save();
         }
 
         $userName = $student->first_name.' '.$student->last_name;
@@ -187,6 +191,17 @@ class EndOfYearController extends Controller
                 $reportCard->student->classes()->attach($targetClassId, [
                     'school_year_id' => $nextYear->id,
                 ]);
+
+                // L'ancien rattachement (souvent sans année) est daté de l'année qui se termine :
+                // à l'activation de la nouvelle année, l'élève ne figure plus que dans sa nouvelle
+                // classe (ex. un enfant passé de la crèche à la maternelle quitte les écrans crèche,
+                // son historique restant attaché à sa fiche).
+                DB::table('student_school_class')
+                    ->where('student_id', $reportCard->student->id)
+                    ->where('school_class_id', $class->id)
+                    ->whereNull('school_year_id')
+                    ->update(['school_year_id' => $currentYear->id]);
+
                 $migrated++;
             }
             DB::commit();

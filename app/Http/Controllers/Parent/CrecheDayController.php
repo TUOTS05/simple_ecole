@@ -16,7 +16,7 @@ class CrecheDayController extends Controller
     public function show(Request $request, $studentId, CareDayReport $report)
     {
         $student = $request->user()->children()->where('students.id', $studentId)->with(['school', 'classes'])->firstOrFail();
-        abort_unless($student->crecheClass() || $student->careEvents()->exists(), 404);
+        abort_unless($student->crecheClass() || $student->hasCrecheHistory(), 404);
 
         $date = $request->filled('date') ? Carbon::parse($request->query('date'))->startOfDay() : today();
         abort_if($date->isFuture(), 404);

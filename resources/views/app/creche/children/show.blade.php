@@ -62,6 +62,12 @@
     </div>
     @endif
 
+    @unless($group)
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-lg px-4 py-3">
+        {{ $student->first_name }} n'est plus inscrit(e) dans un groupe de crèche : son historique crèche reste consultable ci-dessous, en lecture seule.
+    </div>
+    @endunless
+
     @unless($profile->exists)
     <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg px-4 py-3">
         Le profil de prise en charge n'est pas encore renseigné.

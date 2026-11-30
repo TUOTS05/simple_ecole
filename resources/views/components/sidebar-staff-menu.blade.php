@@ -90,6 +90,9 @@
         </svg>
     </button>
     <div x-show="open && sidebarOpen" x-transition class="pl-11 space-y-1">
+        @can('creche.manage')
+        <a href="{{ route('app.creche.dashboard') }}" title="Tableau de bord de la crèche" class="{{ $subLink(request()->routeIs('app.creche.dashboard')) }}">Tableau de bord</a>
+        @endcan
         @canany(['creche.view', 'creche.journal', 'creche.manage'])
         <a href="{{ route('app.creche.journal') }}" title="Journal du groupe" class="{{ $subLink(request()->routeIs('app.creche.journal*')) }}">Journal du groupe</a>
         @endcanany
@@ -199,13 +202,13 @@
 @endcan
 
 @can('gouter.manage')
-<!-- GROUPE : GOÛTER MATERNELLE -->
+<!-- GROUPE : GOÛTER (maternelle et crèche) -->
 <div x-data="{ open: {{ request()->routeIs('gouter.*') ? 'true' : 'false' }} }" class="space-y-1">
-    <button @click="if(!sidebarOpen) sidebarOpen = true; open = !open" title="Goûter Maternelle"
+    <button @click="if(!sidebarOpen) sidebarOpen = true; open = !open" title="Goûter"
         class="w-full flex items-center justify-between px-3 py-3 rounded-lg transition text-gray-700 hover:bg-gray-100 focus:outline-none">
         <div class="flex items-center">
             <span class="text-xl min-w-[24px] text-center">🍪</span>
-            <span x-show="sidebarOpen" class="ml-3 font-medium whitespace-nowrap">Goûter Maternelle</span>
+            <span x-show="sidebarOpen" class="ml-3 font-medium whitespace-nowrap">Goûter</span>
         </div>
         <svg x-show="sidebarOpen" class="w-4 h-4 transition-transform duration-200" :class="{'rotate-180': open}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

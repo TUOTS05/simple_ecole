@@ -45,6 +45,9 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">Cycle *</label>
                     <select x-model="selectedCycle" @change="fetchClasses" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary bg-white">
                         <option value="">-- Choisir un cycle --</option>
+                        @if(session('current_school')?->isCreche())
+                        <option value="creche">Crèche</option>
+                        @endif
                         <option value="Maternelle">Maternelle</option>
                         <option value="Primaire">Primaire</option>
                     </select>
