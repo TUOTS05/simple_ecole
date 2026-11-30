@@ -44,6 +44,9 @@ class CrecheSettingsController extends Controller
             'lateAction' => old('late_pickup_action', $school->setting('creche.late_pickup_action')),
             'lateExtraId' => (int) old('late_pickup_extra_id', $school->setting('creche.late_pickup_extra_id')),
             'extras' => Extra::where('school_id', $school->id)->orderBy('name')->get(['id', 'name', 'overage_rate_per_minute']),
+            'supplyItems' => old('supply_items', implode("\n", (array) $school->setting('creche.supply_items'))),
+            'supplyThreshold' => old('supply_default_threshold', $school->setting('creche.supply_default_threshold')),
+            'diaperSupplyItem' => old('diaper_supply_item', $school->setting('creche.diaper_supply_item')),
             'qrEnabled' => (bool) old('qr_enabled', $school->setting('creche.qr_enabled')),
             'qrValidityDays' => old('qr_validity_days', $school->setting('creche.qr_validity_days')),
             'requireIdentityCheck' => (bool) old('require_identity_check', $school->setting('creche.require_identity_check')),
@@ -72,6 +75,9 @@ class CrecheSettingsController extends Controller
             'late_pickup_action' => ['nullable', Rule::in(array_keys(CrecheLatePickupBilling::ACTIONS))],
             'late_pickup_extra_id' => ['nullable', 'integer', Rule::exists('extras', 'id')->where('school_id', $school->id)],
             'qr_validity_days' => 'nullable|integer|min:1|max:1095',
+            'supply_items' => 'nullable|string|max:2000',
+            'supply_default_threshold' => 'nullable|integer|min:0|max:1000',
+            'diaper_supply_item' => 'nullable|string|max:50',
         ], [
             'qr_validity_days.max' => 'Un QR de retrait peut être valable 3 ans au plus.',
             'late_pickup_extra_id.exists' => 'Cet extra n\'existe pas dans votre école.',
@@ -85,6 +91,7 @@ class CrecheSettingsController extends Controller
             'activity_categories' => ['Indiquez au moins une catégorie d\'activité.', 40, 30],
             'hygiene_types' => ['Indiquez au moins un type de soin d\'hygiène.', 40, 30],
             'development_domains' => ['Indiquez au moins un domaine de développement.', 50, 20],
+            'supply_items' => ['Indiquez au moins une fourniture.', 50, 30],
         ];
         $parsed = [];
         foreach ($lists as $field => [$emptyMessage, $maxLength, $maxItems]) {
@@ -118,6 +125,9 @@ class CrecheSettingsController extends Controller
             'diaper_interval_hours' => (int) ($v['diaper_interval_hours'] ?? $school->setting('creche.diaper_interval_hours')),
             'development_domains' => $parsed['development_domains'],
             'incidents_parent_visibility' => $v['incidents_parent_visibility'] ?? $school->setting('creche.incidents_parent_visibility'),
+            'supply_items' => $parsed['supply_items'],
+            'supply_default_threshold' => (int) ($v['supply_default_threshold'] ?? $school->setting('creche.supply_default_threshold')),
+            'diaper_supply_item' => array_key_exists('diaper_supply_item', $v) ? trim((string) $v['diaper_supply_item']) : $school->setting('creche.diaper_supply_item'),
         ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v), $this->pickupSecuritySettings($request, $v));
 
         if (($settings['creche']['late_pickup_action'] ?? 'flag') !== 'flag' && empty($settings['creche']['late_pickup_extra_id'])) {

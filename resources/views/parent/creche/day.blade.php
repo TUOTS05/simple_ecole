@@ -29,6 +29,18 @@
         </div>
     </div>
 
+    @php $toBring = collect($day['supplies'])->where('low', true); @endphp
+    @if($toBring->isNotEmpty())
+    <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
+        <h2 class="font-semibold text-rose-900">🧺 À apporter à la crèche</h2>
+        <ul class="text-sm mt-1">
+            @foreach($toBring as $supply)
+            <li>{{ $supply['item'] }} — il en reste {{ $supply['quantity'] }} {{ $supply['unit'] }}</li>
+            @endforeach
+        </ul>
+    </div>
+    @endif
+
     @if($day['is_empty'])
     <div class="{{ $card }} text-center text-gray-500 py-8">Rien n'a encore été noté pour cette journée.</div>
     @else

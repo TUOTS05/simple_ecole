@@ -101,6 +101,12 @@ class Student extends Model
         return $this->hasMany(AuthorizedPickup::class);
     }
 
+    /** Fournitures apportées par les parents (couches, lait, ...). */
+    public function supplies(): HasMany
+    {
+        return $this->hasMany(ChildSupply::class);
+    }
+
     /** Journal quotidien (biberons, repas, sommeil, changes, ...). */
     public function careEvents(): HasMany
     {

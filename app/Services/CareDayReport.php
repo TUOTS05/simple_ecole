@@ -58,6 +58,9 @@ class CareDayReport
             'activities' => $byType('activity')->map(fn (CareEvent $e) => $this->item($e))->all(),
             'observations' => $byType('observation', 'other')->map(fn (CareEvent $e) => ['time' => $e->startLabel(), 'text' => $e->notes])->all(),
             'incidents' => $this->incidents($student, $date),
+            // Stocks actuels (pas ceux du jour consulté) : ce qu'il faut apporter maintenant.
+            'supplies' => $student->supplies()->orderBy('item')->get()
+                ->map(fn ($s) => ['item' => $s->item, 'quantity' => $s->quantity, 'unit' => $s->unit, 'low' => $s->isLow()])->all(),
             'mood' => $summary?->mood ? ['code' => $summary->mood, 'label' => $summary->mood_label, 'icon' => $summary->mood_icon] : null,
             'message' => $summary?->message,
             'published' => (bool) $summary,

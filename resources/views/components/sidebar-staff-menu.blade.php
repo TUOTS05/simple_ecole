@@ -113,6 +113,9 @@
             @endif
         </a>
         @endcanany
+        @canany(['creche.view', 'creche.journal', 'creche.manage'])
+        <a href="{{ route('app.creche.supplies.overview') }}" title="Fournitures" class="{{ $subLink(request()->routeIs('app.creche.supplies.*')) }}">Fournitures</a>
+        @endcanany
         @canany(['creche.view', 'creche.attendance', 'creche.manage', 'students.manage'])
         <a href="{{ route('app.creche.children.index') }}" title="Enfants et dossiers crèche" class="{{ $subLink(request()->routeIs('app.creche.children.*')) }}">Enfants</a>
         @endcanany

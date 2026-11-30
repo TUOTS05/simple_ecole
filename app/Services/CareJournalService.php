@@ -18,6 +18,8 @@ use Illuminate\Validation\Rule;
  */
 class CareJournalService
 {
+    public function __construct(private ChildSupplyService $supplies) {}
+
     /** Règles de validation des champs propres à un type d'événement. */
     public function rules(string $type, School $school): array
     {
@@ -101,6 +103,9 @@ class CareJournalService
                     ['event_id' => $event->id, 'type' => $type, 'group_size' => count($input['student_ids'] ?? [1])]
                 );
 
+                // Un change consomme une couche du stock apporté par les parents.
+                $this->supplies->consumeForDiaper($event, $user);
+
                 return $event;
             });
         });
@@ -157,6 +162,8 @@ class CareJournalService
             $student,
             ['event_id' => $event->id, 'before' => $this->snapshot($event)]
         );
+
+        $this->supplies->restoreForDiaper($event, $user);
     }
 
     /** Champs saisis → colonnes et « data » de l'événement. */

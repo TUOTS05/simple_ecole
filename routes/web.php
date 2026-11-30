@@ -17,6 +17,7 @@ use App\Http\Controllers\App\CrecheIncidentController;
 use App\Http\Controllers\App\CrecheJournalController;
 use App\Http\Controllers\App\CrecheQrController;
 use App\Http\Controllers\App\CrecheSettingsController;
+use App\Http\Controllers\App\CrecheSupplyController;
 use App\Http\Controllers\App\DashboardController as AppDashboardController;
 use App\Http\Controllers\App\EndOfYearController;
 use App\Http\Controllers\App\EnrollmentController;
@@ -294,6 +295,13 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
         Route::post('/incidents/{incident}/validate', [CrecheIncidentController::class, 'approve'])->name('incidents.validate');
         Route::post('/incidents/{incident}/cancel', [CrecheIncidentController::class, 'cancel'])->name('incidents.cancel');
         Route::post('/incidents/{incident}/follow-up', [CrecheIncidentController::class, 'followUp'])->name('incidents.follow-up');
+
+        // Fournitures apportées par les parents
+        Route::get('/supplies', [CrecheSupplyController::class, 'overview'])->name('supplies.overview');
+        Route::get('/children/{student}/supplies', [CrecheSupplyController::class, 'index'])->name('supplies.index');
+        Route::post('/children/{student}/supplies', [CrecheSupplyController::class, 'store'])->name('supplies.store');
+        Route::post('/supplies/{supply}/move', [CrecheSupplyController::class, 'move'])->name('supplies.move');
+        Route::put('/supplies/{supply}', [CrecheSupplyController::class, 'update'])->name('supplies.update');
 
         // Suivi du développement
         Route::get('/children/{student}/development', [CrecheDevelopmentController::class, 'index'])->name('development');

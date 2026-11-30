@@ -21,6 +21,7 @@ class CrecheParentNotifier
         'departure' => 'Départ de l\'enfant',
         'incident' => 'Incident validé',
         'summary' => 'Carnet du jour publié',
+        'supply' => 'Fourniture bientôt épuisée',
     ];
 
     public function arrival(Student $student, string $time): void
@@ -41,6 +42,11 @@ class CrecheParentNotifier
     public function summary(Student $student): void
     {
         $this->notify($student, 'summary', "Le carnet du jour de {$student->first_name} est disponible dans votre espace parent.");
+    }
+
+    public function lowSupply(Student $student, string $item, int $remaining): void
+    {
+        $this->notify($student, 'supply', "Le stock de {$this->lower($item)} de {$student->first_name} est faible ({$remaining} restant(s)). Merci d'en apporter.");
     }
 
     public function isEnabled(Student $student, string $event): bool
@@ -82,6 +88,11 @@ class CrecheParentNotifier
                 ]);
             })->afterResponse();
         }
+    }
+
+    private function lower(string $text): string
+    {
+        return mb_strtolower(mb_substr($text, 0, 1)).mb_substr($text, 1);
     }
 
     private function time(string $time): string

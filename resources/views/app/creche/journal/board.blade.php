@@ -105,7 +105,18 @@
         @endif
         @endforeach
 
-        @if($todo['sleeping']->isEmpty() && $todo['diaper']->isEmpty() && $todo['meal']->isEmpty() && $todo['snack']->isEmpty())
+        @if($todo['supplies']->isNotEmpty())
+        <div>
+            <p class="text-sm font-semibold text-rose-700">🧺 Fournitures à réclamer aux parents</p>
+            <div class="mt-1 flex flex-wrap gap-2">
+                @foreach($todo['supplies'] as $row)
+                <a href="{{ route('app.creche.supplies.index', $row['child']) }}" class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-sm">{{ $row['child']->first_name }} : {{ $row['supply']->item }} ({{ $row['supply']->quantity }})</a>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        @if($todo['sleeping']->isEmpty() && $todo['diaper']->isEmpty() && $todo['meal']->isEmpty() && $todo['snack']->isEmpty() && $todo['supplies']->isEmpty())
         <p class="text-sm text-gray-500">Rien d'urgent pour le moment.</p>
         @endif
     </div>

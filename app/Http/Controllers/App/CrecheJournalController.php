@@ -57,6 +57,8 @@ class CrecheJournalController extends Controller
 
                 return $last && Carbon::parse(today()->toDateString().' '.$last)->diffInMinutes(now()) >= $interval;
             }),
+            // Fournitures à réclamer aux parents à leur arrivée ou à leur départ
+            'supplies' => $children->flatMap(fn (Student $c) => $c->supplies->filter->isLow()->map(fn ($s) => ['child' => $c, 'supply' => $s]))->values(),
         ];
 
         return view('app.creche.journal.board', [
@@ -354,6 +356,7 @@ class CrecheJournalController extends Controller
                 'careProfile',
                 'crecheAttendances' => fn ($q) => $q->whereDate('date', today()),
                 'careEvents' => fn ($q) => $q->whereDate('event_date', today())->orderBy('start_time'),
+                'supplies',
             ])
             ->orderBy('last_name')
             ->orderBy('first_name')

@@ -96,6 +96,11 @@ class SchoolSettings
             'notify_departure' => false,
             'notify_incident' => true,
             'notify_summary' => false,
+            'notify_supply' => true,
+            // Fournitures apportées par les parents
+            'supply_items' => ['Couches', 'Lingettes', 'Lait', 'Vêtements de rechange', 'Serviettes', 'Draps', 'Produits spécifiques'],
+            'supply_default_threshold' => 5,
+            'diaper_supply_item' => 'Couches', // décompté à chaque change saisi au journal
             // Garde prolongée (départ après la fermeture) : flag | record | bill, et l'extra utilisé
             'late_pickup_action' => 'flag',
             'late_pickup_extra_id' => null,

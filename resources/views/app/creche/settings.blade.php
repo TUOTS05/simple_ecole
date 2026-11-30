@@ -107,6 +107,26 @@
             </div>
         </div>
 
+        <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">🧺 Fournitures apportées par les parents</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Fournitures proposées (une par ligne)</label>
+                    <textarea name="supply_items" rows="7" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm">{{ $supplyItems }}</textarea>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Seuil d'alerte par défaut</label>
+                        <input type="number" name="supply_default_threshold" value="{{ $supplyThreshold }}" min="0" max="1000" class="w-32 px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fourniture décomptée à chaque change</label>
+                        <input type="text" name="diaper_supply_item" value="{{ $diaperSupplyItem }}" maxlength="50" placeholder="Ex : Couches (vide = aucun décompte)" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-3">
             <h2 class="text-lg font-semibold text-gray-800">🚸 Retrait de l'enfant</h2>
             <input type="hidden" name="pickup_form" value="1">
