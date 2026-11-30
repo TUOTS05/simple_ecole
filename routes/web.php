@@ -13,6 +13,7 @@ use App\Http\Controllers\App\CrecheDashboardController;
 use App\Http\Controllers\App\CrecheDayController;
 use App\Http\Controllers\App\CrecheDepartureController;
 use App\Http\Controllers\App\CrecheDevelopmentController;
+use App\Http\Controllers\App\CrecheDocumentController;
 use App\Http\Controllers\App\CrecheIncidentController;
 use App\Http\Controllers\App\CrecheJournalController;
 use App\Http\Controllers\App\CrecheQrController;
@@ -337,6 +338,13 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
 
     Route::middleware('permission:creche.manage')->prefix('creche')->name('creche.')->group(function () {
         Route::get('/dashboard', [CrecheDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/documents', [CrecheDocumentController::class, 'index'])->name('documents.index');
+        Route::get('/documents/new', [CrecheDocumentController::class, 'create'])->name('documents.create');
+        Route::post('/documents', [CrecheDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{document}', [CrecheDocumentController::class, 'show'])->name('documents.show');
+        Route::get('/documents/{document}/file', [CrecheDocumentController::class, 'file'])->name('documents.file');
+        Route::delete('/documents/{document}', [CrecheDocumentController::class, 'destroy'])->name('documents.destroy');
+        Route::get('/signatures/{signature}', [CrecheDocumentController::class, 'signatureImage'])->name('documents.signature');
         Route::get('/reports', [CrecheReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export/{format}', [CrecheReportController::class, 'export'])->name('reports.export');
 
@@ -475,6 +483,12 @@ Route::middleware(['auth', 'parent', 'school.active', 'tenant'])->prefix('parent
     Route::get('/{student}', [App\Http\Controllers\Parent\DashboardController::class, 'childDetails'])->name('child.details');
     // Crèche : « La journée de mon enfant » (carnet de vie)
     Route::get('/{student}/journee', [App\Http\Controllers\Parent\CrecheDayController::class, 'show'])->name('creche.day');
+    Route::get('/{student}/creche', [App\Http\Controllers\Parent\CrecheChildController::class, 'show'])->name('creche.child');
+    Route::put('/{student}/creche/habitudes', [App\Http\Controllers\Parent\CrecheChildController::class, 'updateParticularities'])->name('creche.particularities');
+    Route::get('/{student}/creche/documents/{document}', [App\Http\Controllers\Parent\CrecheChildController::class, 'document'])->name('creche.document');
+    Route::get('/{student}/creche/documents/{document}/fichier', [App\Http\Controllers\Parent\CrecheChildController::class, 'documentFile'])->name('creche.document.file');
+    Route::post('/{student}/creche/documents/{document}/signer', [App\Http\Controllers\Parent\CrecheChildController::class, 'sign'])
+        ->middleware('throttle:10,1')->name('creche.document.sign');
     Route::get('/{student}/qr-retrait', [App\Http\Controllers\Parent\CrecheQrController::class, 'show'])->name('creche.qr');
     Route::get('/{student}/qr-retrait.svg', [App\Http\Controllers\Parent\CrecheQrController::class, 'image'])->name('creche.qr.image');
     Route::get('/{student}/grades', [App\Http\Controllers\Parent\GradeController::class, 'index'])->name('grades.index');

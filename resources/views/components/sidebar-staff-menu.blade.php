@@ -93,6 +93,7 @@
         @can('creche.manage')
         <a href="{{ route('app.creche.dashboard') }}" title="Tableau de bord de la crèche" class="{{ $subLink(request()->routeIs('app.creche.dashboard')) }}">Tableau de bord</a>
         <a href="{{ route('app.creche.reports.index') }}" title="Rapports et exports" class="{{ $subLink(request()->routeIs('app.creche.reports.*')) }}">Rapports</a>
+        <a href="{{ route('app.creche.documents.index') }}" title="Documents et autorisations" class="{{ $subLink(request()->routeIs('app.creche.documents.*')) }}">Documents</a>
         @endcan
         @canany(['creche.view', 'creche.journal', 'creche.manage'])
         <a href="{{ route('app.creche.journal') }}" title="Journal du groupe" class="{{ $subLink(request()->routeIs('app.creche.journal*')) }}">Journal du groupe</a>

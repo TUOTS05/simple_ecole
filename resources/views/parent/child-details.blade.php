@@ -149,16 +149,38 @@
     @endif
 
     @if($student->crecheClass() || $student->hasCrecheHistory())
-    <!-- Crèche : carnet de vie -->
-    <a href="{{ route('parent.creche.day', $student->id) }}" class="block bg-pink-50 border border-pink-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
-        <div class="flex items-center gap-4">
-            <div class="text-4xl">📒</div>
-            <div>
-                <h3 class="font-bold text-gray-800">La journée de {{ $student->first_name }}</h3>
-                <p class="text-sm text-gray-600">Arrivée, repas, sieste, changes, activités et le message de l'équipe.</p>
+    @php
+        // Autorisations publiées pour l'enfant et encore sans réponse
+        $pendingDocuments = $student->crecheClass()
+            ? \App\Models\CareDocument::where('school_id', $student->school_id)->where('requires_signature', true)
+                ->whereDoesntHave('signatures', fn ($q) => $q->where('student_id', $student->id))->get()
+                ->filter(fn ($document) => $document->concerns($student))->count()
+            : 0;
+    @endphp
+    <!-- Crèche : carnet de vie et espace crèche -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <a href="{{ route('parent.creche.day', $student->id) }}" class="block bg-pink-50 border border-pink-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center gap-4">
+                <div class="text-4xl">📒</div>
+                <div>
+                    <h3 class="font-bold text-gray-800">La journée de {{ $student->first_name }}</h3>
+                    <p class="text-sm text-gray-600">Arrivée, repas, sieste, changes, activités et le message de l'équipe.</p>
+                </div>
             </div>
-        </div>
-    </a>
+        </a>
+        <a href="{{ route('parent.creche.child', $student->id) }}" class="block bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:shadow-md transition">
+            <div class="flex items-center gap-4">
+                <div class="text-4xl">🍼</div>
+                <div>
+                    <h3 class="font-bold text-gray-800">{{ $student->first_name }} à la crèche</h3>
+                    <p class="text-sm text-gray-600">Profil, présence, historique, incidents, documents.</p>
+                    @if($pendingDocuments)
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">{{ $pendingDocuments }} document(s) à signer</span>
+                    @endif
+                </div>
+            </div>
+        </a>
+    </div>
     @endif
 
     <!-- Menu d'actions -->
