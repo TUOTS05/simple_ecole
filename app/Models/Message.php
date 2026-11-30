@@ -15,6 +15,7 @@ class Message extends Model
         'receiver_id',
         'target_info',
         'target_class_id',
+        'target_cycle',
         'subject',
         'message',
         'reply',
@@ -62,8 +63,8 @@ class Message extends Model
 
     /**
      * Messages visibles par un parent donné : ceux qu'il a envoyés, ceux qui lui sont adressés
-     * personnellement, et les diffusions de son école ciblant "tous les parents" ou la classe
-     * d'un de ses enfants.
+     * personnellement, et les diffusions de son école ciblant "tous les parents", la classe
+     * d'un de ses enfants, ou une structure (ex. la crèche) où un de ses enfants est inscrit.
      */
     public function scopeVisibleToParent(Builder $query, User $parent): Builder
     {
@@ -75,17 +76,21 @@ class Message extends Model
                 ->whereIn('student_id', $parent->children()->pluck('students.id'))
                 ->pluck('school_class_id')
                 ->unique();
+        $childCycles = $childClassIds->isEmpty()
+            ? collect()
+            : DB::table('school_classes')->whereIn('id', $childClassIds)->pluck('cycle')->filter()->unique();
 
-        return $query->where(function (Builder $q) use ($parentId, $schoolIds, $childClassIds) {
+        return $query->where(function (Builder $q) use ($parentId, $schoolIds, $childClassIds, $childCycles) {
             $q->where('sender_id', $parentId)
                 ->orWhere('receiver_id', $parentId)
-                ->orWhere(function (Builder $broadcast) use ($parentId, $schoolIds, $childClassIds) {
+                ->orWhere(function (Builder $broadcast) use ($parentId, $schoolIds, $childClassIds, $childCycles) {
                     $broadcast->whereNull('receiver_id')
                         ->where('sender_id', '!=', $parentId)
                         ->whereIn('school_id', $schoolIds)
-                        ->where(function (Builder $target) use ($childClassIds) {
-                            $target->whereNull('target_class_id')
-                                ->orWhereIn('target_class_id', $childClassIds);
+                        ->where(function (Builder $target) use ($childClassIds, $childCycles) {
+                            $target->where(fn ($all) => $all->whereNull('target_class_id')->whereNull('target_cycle'))
+                                ->orWhereIn('target_class_id', $childClassIds)
+                                ->orWhere(fn ($cycle) => $cycle->whereNull('target_class_id')->whereIn('target_cycle', $childCycles));
                         });
                 });
         });

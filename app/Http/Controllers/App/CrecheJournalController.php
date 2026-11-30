@@ -12,7 +12,9 @@ use App\Models\ExtraMenu;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Services\CareDayReport;
 use App\Services\CareJournalService;
+use App\Services\CareSummaryWriter;
 use App\Services\CrecheParentNotifier;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -170,6 +172,8 @@ class CrecheJournalController extends Controller
             ],
             'canWrite' => Gate::allows('recordCrecheJournal', $student),
             'summary' => CareDailySummary::where('student_id', $student->id)->whereDate('summary_date', $date)->with('publisher')->first(),
+            // Message proposé à partir de la journée saisie (phrases types, sans IA)
+            'suggestedMessage' => app(CareSummaryWriter::class)->write($student, app(CareDayReport::class)->build($student, $date)),
         ]);
     }
 
@@ -202,6 +206,7 @@ class CrecheJournalController extends Controller
         $summary->student_id = $student->id;
         $summary->published_by = $request->user()->id;
         $summary->published_at = now();
+        $summary->is_automatic = false;
         $summary->save();
 
         ActivityLog::audit(

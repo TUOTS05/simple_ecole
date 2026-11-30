@@ -66,7 +66,7 @@
         <div class="flex items-center justify-between">
             <h2 class="font-semibold text-gray-800">📒 Carnet du jour pour les parents</h2>
             @if($summary)
-            <span class="text-xs text-green-700">Publié à {{ $summary->published_at->format('H:i') }} par {{ $summary->publisher?->full_name }}</span>
+            <span class="text-xs text-green-700">Publié à {{ $summary->published_at->format('H:i') }} {{ $summary->is_automatic && ! $summary->publisher ? 'automatiquement' : 'par '.$summary->publisher?->full_name }}</span>
             @endif
         </div>
         @if($canFix)
@@ -80,8 +80,12 @@
                 </label>
                 @endforeach
             </div>
-            <textarea name="message" rows="2" maxlength="1000" placeholder="Ex : {{ $student->first_name }} a passé une très bonne journée, a bien mangé et fait une bonne sieste."
+            <textarea name="message" id="summary-message" rows="3" maxlength="1000" placeholder="Ex : {{ $student->first_name }} a passé une très bonne journée, a bien mangé et fait une bonne sieste."
                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">{{ old('message', $summary?->message) }}</textarea>
+            @if($suggestedMessage)
+            <button type="button" onclick="document.getElementById('summary-message').value = @js($suggestedMessage)"
+                    class="text-sm text-primary hover:underline">✨ Proposer un message à partir de la journée</button>
+            @endif
             <button type="submit" class="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-sm font-semibold">
                 {{ $summary ? 'Mettre à jour le carnet' : 'Publier aux parents' }}
             </button>

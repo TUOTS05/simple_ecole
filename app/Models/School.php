@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\SchoolSettings;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -193,6 +194,18 @@ class School extends Model
     public function isCrecheOnly(): bool
     {
         return $this->structureList() === ['creche'];
+    }
+
+    /** Écoles dont la structure crèche est active (tâches planifiées de la crèche). */
+    public static function withCreche()
+    {
+        return self::where('status', 'active')->get()->filter->isCreche()->values();
+    }
+
+    /** La crèche est-elle ouverte ce jour-là (Crèche > Paramètres, jours d'ouverture) ? */
+    public function crecheOpenOn(?CarbonInterface $date = null): bool
+    {
+        return in_array(($date ?? now())->dayOfWeekIso, array_map('intval', (array) $this->setting('creche.open_days')), true);
     }
 
     /** Cycles qui ont droit au goûter : la maternelle et, si elle est active, la crèche. */

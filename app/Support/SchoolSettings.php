@@ -97,6 +97,14 @@ class SchoolSettings
             'notify_incident' => true,
             'notify_summary' => false,
             'notify_supply' => true,
+            'notify_late' => false,
+            'notify_absence' => false,
+            // Automatisations (tâches planifiées)
+            'open_days' => [1, 2, 3, 4, 5],     // jours d'ouverture (1 = lundi ... 7 = dimanche)
+            'auto_summary' => false,            // carnet du jour rédigé et publié automatiquement
+            'summary_time' => '17:30',          // heure de publication automatique
+            'late_alert_minutes' => 10,         // alerte « heure de sortie dépassée » (0 = jamais)
+            'absence_reminder_time' => '09:30', // rappel aux parents d'un enfant attendu (vide = jamais)
             // Fournitures apportées par les parents
             'supply_items' => ['Couches', 'Lingettes', 'Lait', 'Vêtements de rechange', 'Serviettes', 'Draps', 'Produits spécifiques'],
             'supply_default_threshold' => 5,

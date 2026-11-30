@@ -175,6 +175,41 @@
             </div>
         </div>
 
+        <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-4">
+            <h2 class="text-lg font-semibold text-gray-800">🤖 Tâches automatiques</h2>
+            <input type="hidden" name="automation_form" value="1">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Jours d'ouverture</label>
+                <div class="flex flex-wrap gap-3 text-sm">
+                    @foreach([1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam', 7 => 'Dim'] as $day => $label)
+                    <label class="flex items-center gap-1"><input type="checkbox" name="open_days[]" value="{{ $day }}" {{ in_array($day, $openDays, true) ? 'checked' : '' }} class="rounded border-gray-300 text-primary"> {{ $label }}</label>
+                    @endforeach
+                </div>
+                <p class="text-xs text-gray-500 mt-1">Aucun rappel ni carnet automatique les jours de fermeture.</p>
+            </div>
+            <label class="flex items-start gap-3">
+                <input type="checkbox" name="auto_summary" value="1" {{ $autoSummary ? 'checked' : '' }} class="mt-1 rounded border-gray-300 text-primary focus:ring-primary">
+                <span class="text-sm text-gray-700">Publier automatiquement le carnet du jour
+                    <span class="block text-xs text-gray-500">À l'heure choisie, pour chaque enfant venu dont le carnet n'a pas été publié : message rédigé à partir de la journée saisie (repas, sieste, activités), sans humeur.</span>
+                </span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Heure du carnet automatique</label>
+                    <input type="time" name="summary_time" value="{{ $summaryTime }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Alerte retard après la fermeture (min, 0 = jamais)</label>
+                    <input type="number" name="late_alert_minutes" value="{{ $lateAlertMinutes }}" min="0" max="240" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Rappel « pas encore arrivé » à (vide = jamais)</label>
+                    <input type="time" name="absence_reminder_time" value="{{ $absenceReminderTime }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                </div>
+            </div>
+            <p class="text-xs text-gray-500">L'alerte de retard et le rappel d'absence partent par SMS si les cases « Heure de sortie dépassée » et « Enfant attendu pas encore arrivé » sont cochées ci-dessous.</p>
+        </div>
+
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-3">
             <h2 class="text-lg font-semibold text-gray-800">📱 Notifications SMS aux parents</h2>
             <input type="hidden" name="notifications_form" value="1">

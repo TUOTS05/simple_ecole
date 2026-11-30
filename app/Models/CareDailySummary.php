@@ -19,6 +19,7 @@ class CareDailySummary extends Model
 
     protected $casts = [
         'summary_date' => 'date',
+        'is_automatic' => 'boolean',
         'published_at' => 'datetime',
     ];
 

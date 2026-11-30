@@ -44,7 +44,7 @@ class BroadcastMessageController extends Controller
     {
         // Validation conditionnelle : target_id requis si classe, receiver_id requis si parent
         $validated = $request->validate([
-            'target_type' => 'required|in:all,class,parent',
+            'target_type' => 'required|in:all,class,parent,creche',
             'target_id' => 'nullable|required_if:target_type,class|exists:school_classes,id',
             'receiver_id' => 'nullable|required_if:target_type,parent|exists:users,id',
             'subject' => 'required|string|max:255',
@@ -56,7 +56,9 @@ class BroadcastMessageController extends Controller
         $targetInfo = 'Tous les parents de l\'école'; // Valeur par défaut
 
         // 1. Déterminer le contexte (target_info)
-        if ($validated['target_type'] === 'class') {
+        if ($validated['target_type'] === 'creche') {
+            $targetInfo = 'Tous les parents de la crèche';
+        } elseif ($validated['target_type'] === 'class') {
             $targetClass = SchoolClass::find($validated['target_id']);
             $targetInfo = $targetClass ? 'Classe : '.$targetClass->name : 'Classe spécifique';
         } elseif ($validated['target_type'] === 'parent') {
@@ -94,6 +96,8 @@ class BroadcastMessageController extends Controller
                     'receiver_id' => null,
                     'target_info' => $targetInfo,
                     'target_class_id' => $validated['target_type'] === 'class' ? $validated['target_id'] : null,
+                    // Diffusion à une structure : seuls les parents d'un enfant de la crèche la voient.
+                    'target_cycle' => $validated['target_type'] === 'creche' ? 'creche' : null,
                     'subject' => $validated['subject'],
                     'message' => $validated['message'],
                     'is_read' => false,

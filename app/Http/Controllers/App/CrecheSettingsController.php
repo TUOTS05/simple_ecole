@@ -47,6 +47,11 @@ class CrecheSettingsController extends Controller
             'supplyItems' => old('supply_items', implode("\n", (array) $school->setting('creche.supply_items'))),
             'supplyThreshold' => old('supply_default_threshold', $school->setting('creche.supply_default_threshold')),
             'diaperSupplyItem' => old('diaper_supply_item', $school->setting('creche.diaper_supply_item')),
+            'openDays' => array_map('intval', (array) old('open_days', $school->setting('creche.open_days'))),
+            'autoSummary' => (bool) old('auto_summary', $school->setting('creche.auto_summary')),
+            'summaryTime' => old('summary_time', $school->setting('creche.summary_time')),
+            'lateAlertMinutes' => old('late_alert_minutes', $school->setting('creche.late_alert_minutes')),
+            'absenceReminderTime' => old('absence_reminder_time', $school->setting('creche.absence_reminder_time')),
             'qrEnabled' => (bool) old('qr_enabled', $school->setting('creche.qr_enabled')),
             'qrValidityDays' => old('qr_validity_days', $school->setting('creche.qr_validity_days')),
             'requireIdentityCheck' => (bool) old('require_identity_check', $school->setting('creche.require_identity_check')),
@@ -78,6 +83,11 @@ class CrecheSettingsController extends Controller
             'supply_items' => 'nullable|string|max:2000',
             'supply_default_threshold' => 'nullable|integer|min:0|max:1000',
             'diaper_supply_item' => 'nullable|string|max:50',
+            'open_days' => 'nullable|array',
+            'open_days.*' => 'integer|between:1,7',
+            'summary_time' => 'nullable|date_format:H:i',
+            'late_alert_minutes' => 'nullable|integer|min:0|max:240',
+            'absence_reminder_time' => 'nullable|date_format:H:i',
         ], [
             'qr_validity_days.max' => 'Un QR de retrait peut être valable 3 ans au plus.',
             'late_pickup_extra_id.exists' => 'Cet extra n\'existe pas dans votre école.',
@@ -128,7 +138,7 @@ class CrecheSettingsController extends Controller
             'supply_items' => $parsed['supply_items'],
             'supply_default_threshold' => (int) ($v['supply_default_threshold'] ?? $school->setting('creche.supply_default_threshold')),
             'diaper_supply_item' => array_key_exists('diaper_supply_item', $v) ? trim((string) $v['diaper_supply_item']) : $school->setting('creche.diaper_supply_item'),
-        ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v), $this->pickupSecuritySettings($request, $v));
+        ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v), $this->pickupSecuritySettings($request, $v), $this->automationSettings($request, $v));
 
         if (($settings['creche']['late_pickup_action'] ?? 'flag') !== 'flag' && empty($settings['creche']['late_pickup_extra_id'])) {
             return back()->withErrors(['late_pickup_extra_id' => 'Choisissez l\'extra « garde prolongée » qui porte le tarif du dépassement.'])->withInput();
@@ -179,6 +189,23 @@ class CrecheSettingsController extends Controller
             'qr_enabled' => $request->boolean('qr_enabled'),
             'qr_validity_days' => (int) ($v['qr_validity_days'] ?? 365),
             'require_identity_check' => $request->boolean('require_identity_check'),
+        ];
+    }
+
+    /** Jours d'ouverture et tâches automatiques : seulement si la section était dans le formulaire. */
+    private function automationSettings(Request $request, array $v): array
+    {
+        if (! $request->has('automation_form')) {
+            return [];
+        }
+
+        return [
+            'open_days' => array_values(array_unique(array_map('intval', $v['open_days'] ?? []))),
+            'auto_summary' => $request->boolean('auto_summary'),
+            'summary_time' => $v['summary_time'] ?? '17:30',
+            'late_alert_minutes' => (int) ($v['late_alert_minutes'] ?? 0),
+            // Chaîne vide (et non null) : « jamais ». Un null retomberait sur la valeur par défaut.
+            'absence_reminder_time' => $v['absence_reminder_time'] ?? '',
         ];
     }
 

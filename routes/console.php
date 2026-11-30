@@ -29,3 +29,10 @@ Schedule::command('extras:generate-monthly-installments')->monthlyOn(1, '06:00')
 
 // Extras : purge l'historique de position GPS des véhicules (> 7 jours).
 Schedule::command('extras:prune-vehicle-locations')->dailyAt('03:00');
+
+// Crèche : chaque commande lit les heures et options de chaque école (Crèche > Paramètres)
+// et ne traite qu'une fois chaque enfant ; un passage toutes les 5 minutes suffit.
+Schedule::command('creche:daily-summaries')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('creche:late-pickup-alerts')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('creche:absence-reminders')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('creche:supply-check')->dailyAt('07:00');

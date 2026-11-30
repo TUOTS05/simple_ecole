@@ -34,6 +34,9 @@
             <label class="block text-sm font-medium text-gray-700 mb-2">Destinataires</label>
             <select name="target_type" x-model="targetType" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-primary focus:ring-primary sm:text-sm p-2 border">
                 <option value="all">📢 Tous les parents de l'école</option>
+                @if(session('current_school')?->isCreche())
+                <option value="creche">🍼 Tous les parents de la crèche</option>
+                @endif
                 <option value="class">🏫 Une classe spécifique</option>
                 <option value="parent">👤 Un parent spécifique</option>
             </select>
