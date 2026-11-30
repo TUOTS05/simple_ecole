@@ -25,6 +25,7 @@ class CrecheAttendance extends Model
     public const VERIFICATION_MODES = [
         'list' => 'Choisie dans la liste des personnes autorisées',
         'identity' => 'Liste + identité vérifiée (photo ou pièce)',
+        'qr' => 'Liste + QR code de retrait valide',
         'correction' => 'Correction par la responsable',
     ];
 

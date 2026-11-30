@@ -67,6 +67,13 @@
         </div>
     </div>
 
+    @if($onSite && $qrVerified)
+    <div class="rounded-lg bg-green-50 border-2 border-green-400 text-green-900 px-4 py-3">
+        <p class="font-bold">✅ QR de retrait valide pour {{ $student->first_name }}</p>
+        <p class="text-sm">Choisissez maintenant la personne qui se présente : elle doit figurer dans la liste.</p>
+    </div>
+    @endif
+
     @if($onSite)
     <!-- Qui vient chercher l'enfant ? -->
     <form action="{{ route('app.creche.departure.store', $student) }}" method="POST" class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 space-y-3"
@@ -110,9 +117,9 @@
             </div>
         </label>
 
-        <label class="flex items-center gap-2 text-sm text-gray-700">
-            <input type="checkbox" name="identity_checked" value="1" class="rounded border-gray-300">
-            J'ai vérifié l'identité de la personne (photo ou pièce d'identité)
+        <label class="flex items-center gap-2 text-sm {{ $requireIdentity && ! $qrVerified ? 'text-red-700 font-semibold' : 'text-gray-700' }}">
+            <input type="checkbox" name="identity_checked" value="1" class="rounded border-gray-300" @required($requireIdentity && ! $qrVerified)>
+            J'ai vérifié l'identité de la personne (photo ou pièce d'identité){{ $requireIdentity && ! $qrVerified ? ' — obligatoire' : '' }}
         </label>
 
         <button type="submit" :disabled="! choice" class="w-full px-4 py-4 bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white rounded-lg text-lg font-bold">

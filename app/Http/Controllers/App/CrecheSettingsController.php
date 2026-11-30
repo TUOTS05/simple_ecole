@@ -44,6 +44,9 @@ class CrecheSettingsController extends Controller
             'lateAction' => old('late_pickup_action', $school->setting('creche.late_pickup_action')),
             'lateExtraId' => (int) old('late_pickup_extra_id', $school->setting('creche.late_pickup_extra_id')),
             'extras' => Extra::where('school_id', $school->id)->orderBy('name')->get(['id', 'name', 'overage_rate_per_minute']),
+            'qrEnabled' => (bool) old('qr_enabled', $school->setting('creche.qr_enabled')),
+            'qrValidityDays' => old('qr_validity_days', $school->setting('creche.qr_validity_days')),
+            'requireIdentityCheck' => (bool) old('require_identity_check', $school->setting('creche.require_identity_check')),
             // Niveaux encore portés par des groupes : on prévient avant qu'ils disparaissent de la liste.
             'levelsInUse' => SchoolClass::where('school_id', $school->id)->creche()->distinct()->pluck('level')->all(),
         ]);
@@ -68,7 +71,9 @@ class CrecheSettingsController extends Controller
             'incidents_parent_visibility' => 'nullable|in:validated,none',
             'late_pickup_action' => ['nullable', Rule::in(array_keys(CrecheLatePickupBilling::ACTIONS))],
             'late_pickup_extra_id' => ['nullable', 'integer', Rule::exists('extras', 'id')->where('school_id', $school->id)],
+            'qr_validity_days' => 'nullable|integer|min:1|max:1095',
         ], [
+            'qr_validity_days.max' => 'Un QR de retrait peut être valable 3 ans au plus.',
             'late_pickup_extra_id.exists' => 'Cet extra n\'existe pas dans votre école.',
             'levels.required' => 'Indiquez au moins un groupe d\'âge.',
             'closing_time.after' => 'L\'heure de fermeture doit être après l\'heure d\'ouverture.',
@@ -113,7 +118,7 @@ class CrecheSettingsController extends Controller
             'diaper_interval_hours' => (int) ($v['diaper_interval_hours'] ?? $school->setting('creche.diaper_interval_hours')),
             'development_domains' => $parsed['development_domains'],
             'incidents_parent_visibility' => $v['incidents_parent_visibility'] ?? $school->setting('creche.incidents_parent_visibility'),
-        ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v));
+        ], $this->notificationSettings($request, $school), $this->latePickupSettings($request, $v), $this->pickupSecuritySettings($request, $v));
 
         if (($settings['creche']['late_pickup_action'] ?? 'flag') !== 'flag' && empty($settings['creche']['late_pickup_extra_id'])) {
             return back()->withErrors(['late_pickup_extra_id' => 'Choisissez l\'extra « garde prolongée » qui porte le tarif du dépassement.'])->withInput();
@@ -150,6 +155,20 @@ class CrecheSettingsController extends Controller
         return [
             'late_pickup_action' => $v['late_pickup_action'] ?? 'flag',
             'late_pickup_extra_id' => isset($v['late_pickup_extra_id']) ? (int) $v['late_pickup_extra_id'] : null,
+        ];
+    }
+
+    /** Retrait sécurisé (QR, vérification d'identité) : seulement si la section était dans le formulaire. */
+    private function pickupSecuritySettings(Request $request, array $v): array
+    {
+        if (! $request->has('pickup_form')) {
+            return [];
+        }
+
+        return [
+            'qr_enabled' => $request->boolean('qr_enabled'),
+            'qr_validity_days' => (int) ($v['qr_validity_days'] ?? 365),
+            'require_identity_check' => $request->boolean('require_identity_check'),
         ];
     }
 

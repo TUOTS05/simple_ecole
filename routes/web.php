@@ -15,6 +15,7 @@ use App\Http\Controllers\App\CrecheDepartureController;
 use App\Http\Controllers\App\CrecheDevelopmentController;
 use App\Http\Controllers\App\CrecheIncidentController;
 use App\Http\Controllers\App\CrecheJournalController;
+use App\Http\Controllers\App\CrecheQrController;
 use App\Http\Controllers\App\CrecheSettingsController;
 use App\Http\Controllers\App\DashboardController as AppDashboardController;
 use App\Http\Controllers\App\EndOfYearController;
@@ -263,6 +264,9 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
         Route::post('/children/{student}/absence', [CrecheDayController::class, 'absence'])->name('absence');
 
         Route::get('/departure', [CrecheDepartureController::class, 'index'])->name('departure.index');
+        // QR code de retrait scanné : adresse encodée dans le QR (jeton seul, aucune donnée personnelle)
+        Route::get('/departure/qr/{token}', [CrecheDepartureController::class, 'qr'])
+            ->where('token', '[A-Za-z0-9]{20,100}')->middleware('throttle:30,1')->name('departure.qr');
         Route::get('/departure/{student}', [CrecheDepartureController::class, 'show'])->name('departure.show');
         Route::post('/departure/{student}', [CrecheDepartureController::class, 'store'])->name('departure.store');
     });
@@ -309,6 +313,12 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
         Route::put('/pickups/{pickup}', [AuthorizedPickupController::class, 'update'])->name('pickups.update');
         Route::delete('/pickups/{pickup}', [AuthorizedPickupController::class, 'destroy'])->name('pickups.destroy');
         Route::get('/pickups/{pickup}/photo', [AuthorizedPickupController::class, 'photo'])->name('pickups.photo');
+
+        // QR code de retrait (réglage « QR activé ») : émission, révocation, affichage, carte
+        Route::post('/children/{student}/qr', [CrecheQrController::class, 'issue'])->name('qr.issue');
+        Route::get('/children/{student}/qr.svg', [CrecheQrController::class, 'image'])->name('qr.image');
+        Route::get('/children/{student}/qr/card', [CrecheQrController::class, 'card'])->name('qr.card');
+        Route::post('/qr/{token}/revoke', [CrecheQrController::class, 'revoke'])->name('qr.revoke');
     });
 
     // Photo et documents d'un élève, servis depuis le stockage privé (droits vérifiés par StudentPolicy)
@@ -454,6 +464,8 @@ Route::middleware(['auth', 'parent', 'school.active', 'tenant'])->prefix('parent
     Route::get('/{student}', [App\Http\Controllers\Parent\DashboardController::class, 'childDetails'])->name('child.details');
     // Crèche : « La journée de mon enfant » (carnet de vie)
     Route::get('/{student}/journee', [App\Http\Controllers\Parent\CrecheDayController::class, 'show'])->name('creche.day');
+    Route::get('/{student}/qr-retrait', [App\Http\Controllers\Parent\CrecheQrController::class, 'show'])->name('creche.qr');
+    Route::get('/{student}/qr-retrait.svg', [App\Http\Controllers\Parent\CrecheQrController::class, 'image'])->name('creche.qr.image');
     Route::get('/{student}/grades', [App\Http\Controllers\Parent\GradeController::class, 'index'])->name('grades.index');
     Route::get('/{student}/grades/{reportCard}/pdf', [App\Http\Controllers\Parent\GradeController::class, 'downloadPdf'])->name('grades.pdf');
     Route::get('/attendance/{studentId}', [App\Http\Controllers\Parent\AttendanceController::class, 'index'])

@@ -11,7 +11,12 @@
 @endphp
 <div class="max-w-2xl mx-auto px-3 sm:px-6 py-4 space-y-4">
 
-    <a href="{{ route('parent.child.details', $student->id) }}" class="text-primary hover:underline text-sm">← Fiche de {{ $student->first_name }}</a>
+    <div class="flex items-center justify-between text-sm">
+        <a href="{{ route('parent.child.details', $student->id) }}" class="text-primary hover:underline">← Fiche de {{ $student->first_name }}</a>
+        @if($student->school?->setting('creche.qr_enabled') && $student->crecheClass())
+        <a href="{{ route('parent.creche.qr', $student->id) }}" class="px-3 py-1.5 bg-gray-800 text-white rounded-lg font-semibold">📱 QR de retrait</a>
+        @endif
+    </div>
 
     <!-- Titre et navigation -->
     <div class="{{ $card }}">

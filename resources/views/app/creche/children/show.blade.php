@@ -160,6 +160,54 @@
         @endif
     </div>
 
+    @if($qrEnabled)
+    <!-- QR code de retrait -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6" x-data="{ revoking: false }">
+        <h2 class="text-lg font-semibold text-gray-800 mb-3">📱 QR code de retrait</h2>
+        @if($qrToken)
+        <div class="flex flex-wrap items-start gap-6">
+            @if($canEdit)
+            <img src="{{ route('app.creche.qr.image', $student) }}" alt="QR de retrait" class="w-36 h-36 border rounded">
+            @endif
+            <div class="text-sm space-y-1">
+                <p><span class="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-semibold text-xs">Actif</span></p>
+                <p>Émis le {{ $qrToken->created_at->format('d/m/Y') }}@if($qrToken->issuer) par {{ $qrToken->issuer->full_name }}@endif</p>
+                <p>Valable jusqu'au {{ $qrToken->expires_at?->format('d/m/Y') ?? '—' }}</p>
+                <p>Utilisé {{ $qrToken->use_count }} fois @if($qrToken->last_used_at)(dernière fois le {{ $qrToken->last_used_at->format('d/m/Y à H:i') }})@endif</p>
+                @if($canEdit)
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <a href="{{ route('app.creche.qr.card', $student) }}" target="_blank" class="text-primary hover:underline">🖨 Imprimer la carte</a>
+                    <form action="{{ route('app.creche.qr.issue', $student) }}" method="POST" onsubmit="return confirm('Le QR actuel ne fonctionnera plus. Continuer ?')">
+                        @csrf
+                        <button type="submit" class="text-primary hover:underline">Renouveler</button>
+                    </form>
+                    <button type="button" @click="revoking = !revoking" class="text-red-600 hover:underline">Révoquer (perdu, volé…)</button>
+                </div>
+                <form x-show="revoking" x-cloak action="{{ route('app.creche.qr.revoke', $qrToken) }}" method="POST" class="flex gap-2 pt-2">
+                    @csrf
+                    <input type="text" name="reason" required maxlength="255" placeholder="Motif de la révocation" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
+                    <button type="submit" class="px-3 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold">Révoquer</button>
+                </form>
+                @endif
+            </div>
+        </div>
+        @else
+        <p class="text-sm text-gray-600 mb-3">Aucun QR de retrait actif pour {{ $student->first_name }}.</p>
+        @if($canEdit)
+        <form action="{{ route('app.creche.qr.issue', $student) }}" method="POST" class="flex flex-wrap items-end gap-3">
+            @csrf
+            <div>
+                <label class="block text-xs text-gray-600 mb-1">Valable jusqu'au (vide = durée par défaut)</label>
+                <input type="date" name="expires_on" min="{{ today()->addDay()->toDateString() }}" class="px-3 py-2 border border-gray-300 rounded-lg">
+            </div>
+            <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg text-sm font-semibold">Émettre un QR de retrait</button>
+        </form>
+        @endif
+        @endif
+        <p class="text-xs text-gray-400 mt-3">Les parents retrouvent ce QR dans leur espace. Il ne contient aucune donnée personnelle et ne dispense pas de vérifier que la personne figure dans la liste.</p>
+    </div>
+    @endif
+
     <!-- Profil de prise en charge -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">

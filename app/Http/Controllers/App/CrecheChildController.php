@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\AuthorizedPickup;
 use App\Models\ChildCareProfile;
+use App\Models\PickupToken;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -68,6 +69,8 @@ class CrecheChildController extends Controller
             // Un enfant passé en maternelle garde son historique crèche, en lecture seule.
             'canEdit' => $student->crecheClass() !== null && Gate::allows('updateCrecheRecord', $student),
             'relationships' => AuthorizedPickup::RELATIONSHIPS,
+            'qrEnabled' => (bool) $student->school?->setting('creche.qr_enabled'),
+            'qrToken' => PickupToken::where('student_id', $student->id)->active()->with('issuer')->latest('id')->first(),
         ]);
     }
 

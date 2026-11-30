@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\AuthorizedPickup;
 use App\Models\CrecheAttendance;
+use App\Models\PickupToken;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -135,11 +136,12 @@ class CrecheAttendanceService
     }
 
     /**
-     * Départ de l'enfant avec la personne venue le chercher.
+     * Départ de l'enfant avec la personne venue le chercher. Un QR de retrait validé juste avant
+     * ($qrToken) s'ajoute au choix de la personne dans la liste ; il ne le remplace pas.
      *
      * @return array{allowed: bool, reason: ?string, attendance: ?CrecheAttendance}
      */
-    public function checkOut(Student $student, User $user, ?int $pickupId, bool $identityChecked = false, ?string $otherPersonName = null): array
+    public function checkOut(Student $student, User $user, ?int $pickupId, bool $identityChecked = false, ?string $otherPersonName = null, ?PickupToken $qrToken = null): array
     {
         $attendance = $this->today($student);
 
@@ -175,7 +177,7 @@ class CrecheAttendanceService
             'checked_out_by' => $user->id,
             'pickup_person_id' => $pickup->id,
             'picked_up_by' => "{$pickup->full_name} ({$pickup->relationship})",
-            'verification_mode' => $identityChecked ? 'identity' : 'list',
+            'verification_mode' => $qrToken ? 'qr' : ($identityChecked ? 'identity' : 'list'),
             'late_pickup' => $closing !== '' && $leftAt->format('H:i') > $closing,
             'marked_by' => $user->id,
         ]);
@@ -190,6 +192,12 @@ class CrecheAttendanceService
                 'verification_mode' => $attendance->verification_mode, 'late_pickup' => $attendance->late_pickup,
             ]
         );
+
+        if ($qrToken) {
+            $qrToken->last_used_at = now();
+            $qrToken->use_count++;
+            $qrToken->save();
+        }
 
         // Garde prolongée : dépassement noté ou facturé sur l'extra choisi (Crèche > Paramètres).
         $this->latePickups->handle($student, $attendance, $closing);

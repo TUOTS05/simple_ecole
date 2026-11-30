@@ -108,6 +108,27 @@
         </div>
 
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-3">
+            <h2 class="text-lg font-semibold text-gray-800">🚸 Retrait de l'enfant</h2>
+            <input type="hidden" name="pickup_form" value="1">
+            <label class="flex items-start gap-3">
+                <input type="checkbox" name="qr_enabled" value="1" {{ $qrEnabled ? 'checked' : '' }} class="mt-1 rounded border-gray-300 text-primary focus:ring-primary">
+                <span class="text-sm text-gray-700">QR codes de retrait
+                    <span class="block text-xs text-gray-500">Chaque famille peut recevoir un QR (dans son espace parent ou imprimé) à présenter au départ. Le QR ne contient aucune donnée personnelle ; la personne doit toujours figurer dans la liste des personnes autorisées.</span>
+                </span>
+            </label>
+            <div class="pl-7">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Validité d'un QR (jours)</label>
+                <input type="number" name="qr_validity_days" value="{{ $qrValidityDays }}" min="1" max="1095" class="w-40 px-4 py-2 border border-gray-300 rounded-lg">
+            </div>
+            <label class="flex items-start gap-3">
+                <input type="checkbox" name="require_identity_check" value="1" {{ $requireIdentityCheck ? 'checked' : '' }} class="mt-1 rounded border-gray-300 text-primary focus:ring-primary">
+                <span class="text-sm text-gray-700">Vérification d'identité obligatoire au départ
+                    <span class="block text-xs text-gray-500">L'auxiliaire doit confirmer avoir vérifié l'identité (photo de la personne ou pièce d'identité), sauf si un QR valide vient d'être scanné.</span>
+                </span>
+            </label>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-3">
             <h2 class="text-lg font-semibold text-gray-800">⏰ Retards et garde prolongée</h2>
             <input type="hidden" name="late_pickup_form" value="1">
             <p class="text-sm text-gray-600">Un départ après l'heure de fermeture du groupe est toujours signalé. Il peut aussi être facturé via un extra « garde prolongée » (tarif à la minute, Extras › Catalogue) auquel l'enfant est abonné.</p>

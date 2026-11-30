@@ -99,6 +99,10 @@ class SchoolSettings
             // Garde prolongée (départ après la fermeture) : flag | record | bill, et l'extra utilisé
             'late_pickup_action' => 'flag',
             'late_pickup_extra_id' => null,
+            // Retrait sécurisé
+            'qr_enabled' => false,             // QR codes de retrait (scan au départ)
+            'qr_validity_days' => 365,         // durée de validité d'un QR émis
+            'require_identity_check' => false, // départ : identité vérifiée (photo/pièce) ou QR obligatoire
         ],
     ];
 
