@@ -88,12 +88,18 @@ class CareJournalService
     {
         return DB::transaction(function () use ($type, $students, $user, $input) {
             return $students->map(function (Student $student) use ($type, $user, $input) {
-                $event = new CareEvent(['event_type' => $type, 'event_date' => today()->toDateString()]);
+                // Saisie hors ligne synchronisée plus tard : sa date, son identifiant et l'appareil
+                // d'origine sont ceux de l'appareil (voir CrecheOfflineController).
+                $event = new CareEvent(['event_type' => $type, 'event_date' => $input['event_date'] ?? today()->toDateString()]);
                 $event->fill($this->attributesFor($type, $input));
                 $event->school_id = $student->school_id;
                 $event->student_id = $student->id;
                 $event->school_class_id = $student->currentCrecheGroups()->value('school_classes.id');
                 $event->staff_id = $user->id;
+                if (! empty($input['uuid'])) {
+                    $event->uuid = $input['uuid'];
+                }
+                $event->device_id = $input['device_id'] ?? null;
                 $event->save();
 
                 ActivityLog::audit(

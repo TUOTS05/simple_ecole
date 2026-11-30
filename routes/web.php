@@ -16,6 +16,7 @@ use App\Http\Controllers\App\CrecheDevelopmentController;
 use App\Http\Controllers\App\CrecheDocumentController;
 use App\Http\Controllers\App\CrecheIncidentController;
 use App\Http\Controllers\App\CrecheJournalController;
+use App\Http\Controllers\App\CrecheOfflineController;
 use App\Http\Controllers\App\CrecheQrController;
 use App\Http\Controllers\App\CrecheReportController;
 use App\Http\Controllers\App\CrecheSettingsController;
@@ -309,6 +310,15 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
         Route::get('/children/{student}/development', [CrecheDevelopmentController::class, 'index'])->name('development');
         Route::post('/children/{student}/development', [CrecheDevelopmentController::class, 'store'])->name('development.store');
         Route::delete('/development/{observation}', [CrecheDevelopmentController::class, 'destroy'])->name('development.destroy');
+    });
+
+    // Mode hors ligne (§56) : page autonome, service worker limité à cette page, synchronisation.
+    // Chaque saisie synchronisée repasse par les droits de l'enfant (StudentPolicy).
+    Route::middleware('permission:creche.journal,creche.attendance,creche.manage,attendances.view')->prefix('creche')->name('creche.')->group(function () {
+        Route::get('/offline', [CrecheOfflineController::class, 'page'])->name('offline');
+        Route::get('/offline-sw.js', [CrecheOfflineController::class, 'serviceWorker'])->name('offline.sw');
+        Route::get('/offline/data', [CrecheOfflineController::class, 'data'])->name('offline.data');
+        Route::post('/offline/sync', [CrecheOfflineController::class, 'sync'])->middleware('throttle:30,1')->name('offline.sync');
     });
 
     // Enfants et dossier crèche : chaque action vérifie en plus l'accès à l'enfant (StudentPolicy) —

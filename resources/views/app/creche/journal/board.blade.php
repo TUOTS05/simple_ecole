@@ -41,6 +41,7 @@
             <div class="text-right text-sm">
                 <div><strong>{{ $children->count() }}</strong> enfants · <strong class="text-green-700">{{ $present->count() }}</strong> présents</div>
                 <a href="{{ route('app.creche.today', ['group' => $group?->id]) }}" class="text-primary hover:underline">Arrivées / absences →</a>
+                <br><a href="{{ route('app.creche.offline') }}" class="text-gray-500 hover:underline">📶 Réseau instable ? Mode hors ligne</a>
             </div>
         </div>
     </div>

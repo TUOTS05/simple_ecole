@@ -102,6 +102,9 @@
         <a href="{{ route('app.creche.today') }}" title="Présences du jour" class="{{ $subLink(request()->routeIs('app.creche.today')) }}">Présences du jour</a>
         <a href="{{ route('app.creche.departure.index') }}" title="Départ enfant" class="{{ $subLink(request()->routeIs('app.creche.departure.*')) }}">Départ enfant</a>
         @endcanany
+        @canany(['creche.journal', 'creche.attendance', 'creche.manage', 'attendances.view'])
+        <a href="{{ route('app.creche.offline') }}" title="Saisie sans réseau" class="{{ $subLink(request()->routeIs('app.creche.offline')) }}">Mode hors ligne</a>
+        @endcanany
         @canany(['creche.view', 'creche.journal', 'creche.manage'])
         @php
             $pendingIncidents = auth()->user()->can('creche.incidents.validate')
