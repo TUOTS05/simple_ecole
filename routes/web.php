@@ -16,6 +16,7 @@ use App\Http\Controllers\App\CrecheDevelopmentController;
 use App\Http\Controllers\App\CrecheIncidentController;
 use App\Http\Controllers\App\CrecheJournalController;
 use App\Http\Controllers\App\CrecheQrController;
+use App\Http\Controllers\App\CrecheReportController;
 use App\Http\Controllers\App\CrecheSettingsController;
 use App\Http\Controllers\App\CrecheSupplyController;
 use App\Http\Controllers\App\DashboardController as AppDashboardController;
@@ -336,6 +337,8 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
 
     Route::middleware('permission:creche.manage')->prefix('creche')->name('creche.')->group(function () {
         Route::get('/dashboard', [CrecheDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/reports', [CrecheReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export/{format}', [CrecheReportController::class, 'export'])->name('reports.export');
 
         Route::get('/assignments', [CrecheAssignmentController::class, 'index'])->name('assignments.index');
         Route::post('/assignments', [CrecheAssignmentController::class, 'store'])->name('assignments.store');

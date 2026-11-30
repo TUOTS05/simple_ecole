@@ -92,6 +92,7 @@
     <div x-show="open && sidebarOpen" x-transition class="pl-11 space-y-1">
         @can('creche.manage')
         <a href="{{ route('app.creche.dashboard') }}" title="Tableau de bord de la crèche" class="{{ $subLink(request()->routeIs('app.creche.dashboard')) }}">Tableau de bord</a>
+        <a href="{{ route('app.creche.reports.index') }}" title="Rapports et exports" class="{{ $subLink(request()->routeIs('app.creche.reports.*')) }}">Rapports</a>
         @endcan
         @canany(['creche.view', 'creche.journal', 'creche.manage'])
         <a href="{{ route('app.creche.journal') }}" title="Journal du groupe" class="{{ $subLink(request()->routeIs('app.creche.journal*')) }}">Journal du groupe</a>
