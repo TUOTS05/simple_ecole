@@ -240,4 +240,92 @@ class CrossSchoolIsolationTest extends TestCase
             ->get(route('app.report-cards.create', ['class_id' => $victim['class']->id]))
             ->assertForbidden();
     }
+
+    /**
+     * Fin d'année : école avec une classe CP1 (un élève) et une classe CP2, année active donnée.
+     */
+    private function makeEndOfYearContext(School $school, string $yearName): array
+    {
+        $year = SchoolYear::create([
+            'school_id' => $school->id,
+            'name' => $yearName,
+            'start_date' => '2026-09-01',
+            'end_date' => '2027-06-30',
+            'is_active' => true,
+        ]);
+        $cp1 = SchoolClass::create(['school_id' => $school->id, 'name' => 'CP1 A', 'level' => 'CP1']);
+        $cp2 = SchoolClass::create(['school_id' => $school->id, 'name' => 'CP2 A', 'level' => 'CP2']);
+
+        $student = new Student([
+            'first_name' => 'Eleve',
+            'last_name' => $school->slug,
+            'birth_date' => '2019-01-01',
+            'gender' => 'F',
+        ]);
+        $student->school_id = $school->id;
+        $student->save();
+        $student->classes()->attach($cp1->id);
+
+        return compact('year', 'cp1', 'cp2', 'student');
+    }
+
+    public function test_end_of_year_uses_the_active_year_of_the_users_own_school(): void
+    {
+        // L'école A est créée en premier : avant correction, sa propre année active était
+        // reprise par la fin d'année de l'école B.
+        $schoolA = $this->makeSchool('ecole-a');
+        $this->makeEndOfYearContext($schoolA, '2030-2031');
+        $schoolB = $this->makeSchool('ecole-b');
+        $adminB = $this->makeSchoolAdmin($schoolB);
+        $b = $this->makeEndOfYearContext($schoolB, '2026-2027');
+
+        $this->actingAs($adminB)
+            ->post(route('app.end-of-year.update-decision', $b['student']), ['decision' => 'admis'])
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('report_cards', [
+            'student_id' => $b['student']->id,
+            'school_year_id' => $b['year']->id,
+            'end_of_year_decision' => 'admis',
+        ]);
+
+        $this->actingAs($adminB)->get(route('app.end-of-year.show', $b['cp1']))->assertOk();
+        $this->actingAs($adminB)->post(route('app.end-of-year.migrate', $b['cp1']))->assertSessionHas('success');
+
+        $nextYear = SchoolYear::where('school_id', $schoolB->id)->where('name', '2027-2028')->first();
+        $this->assertNotNull($nextYear);
+        $this->assertFalse(SchoolYear::where('name', '2031-2032')->exists());
+        $this->assertDatabaseHas('student_school_class', [
+            'student_id' => $b['student']->id,
+            'school_class_id' => $b['cp2']->id,
+            'school_year_id' => $nextYear->id,
+        ]);
+    }
+
+    public function test_end_of_year_rejects_classes_of_another_school(): void
+    {
+        $schoolA = $this->makeSchool('ecole-a');
+        $adminA = $this->makeSchoolAdmin($schoolA);
+        $a = $this->makeEndOfYearContext($schoolA, '2026-2027');
+        $schoolB = $this->makeSchool('ecole-b');
+        $b = $this->makeEndOfYearContext($schoolB, '2026-2027');
+
+        $this->actingAs($adminA)->get(route('app.end-of-year.show', $b['cp1']))->assertForbidden();
+        $this->actingAs($adminA)->post(route('app.end-of-year.migrate', $b['cp1']))->assertForbidden();
+
+        $this->actingAs($adminA)
+            ->post(route('app.end-of-year.update-decision', $a['student']), [
+                'decision' => 'saut_classe',
+                'next_school_class_id' => $b['cp2']->id,
+            ])
+            ->assertSessionHasErrors('next_school_class_id');
+    }
+
+    public function test_end_of_year_without_active_year_redirects_instead_of_crashing(): void
+    {
+        $school = $this->makeSchool('ecole-a');
+        $admin = $this->makeSchoolAdmin($school);
+
+        $this->actingAs($admin)->get(route('app.end-of-year.index'))
+            ->assertRedirect(route('app.school-years.index'));
+    }
 }

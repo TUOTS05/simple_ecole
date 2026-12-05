@@ -9,13 +9,33 @@ use App\Models\SchoolYear;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class EndOfYearController extends Controller
 {
+    // SchoolYear n'a pas de filtre automatique par école : sans le where('school_id'), la requête
+    // renvoyait l'année active de la première école de la plateforme, pas celle du directeur.
+    private function activeYear(): ?SchoolYear
+    {
+        return SchoolYear::where('school_id', auth()->user()->school_id)
+            ->where('is_active', true)
+            ->first();
+    }
+
+    private function noActiveYear()
+    {
+        return redirect()->route('app.school-years.index')
+            ->with('error', 'Aucune année scolaire active : activez une année avant la fin d\'année.');
+    }
+
     // 1. Liste des classes pour l'année en cours
     public function index()
     {
-        $currentYear = SchoolYear::where('is_active', true)->first();
+        $currentYear = $this->activeYear();
+        if (! $currentYear) {
+            return $this->noActiveYear();
+        }
 
         $classes = SchoolClass::where('school_id', auth()->user()->school_id)
             ->withCount(['students' => function ($q) use ($currentYear) {
@@ -32,7 +52,13 @@ class EndOfYearController extends Controller
     // 2. Détail d'une classe avec suggestions
     public function show(SchoolClass $class)
     {
-        $currentYear = SchoolYear::where('is_active', true)->first();
+        // SchoolClass n'a pas de filtre par école : on vérifie l'appartenance (SchoolClassPolicy).
+        Gate::authorize('view', $class);
+
+        $currentYear = $this->activeYear();
+        if (! $currentYear) {
+            return $this->noActiveYear();
+        }
         $nextClass = $class->getNextClassForSchoolYear($currentYear->id);
 
         $students = $class->students()
@@ -60,11 +86,14 @@ class EndOfYearController extends Controller
     {
         $request->validate([
             'decision' => 'required|in:admis,redouble,saut_classe',
-            'next_school_class_id' => 'nullable|exists:school_classes,id',
+            'next_school_class_id' => ['nullable', Rule::exists('school_classes', 'id')->where('school_id', auth()->user()->school_id)],
             'comment' => 'nullable|string|max:500',
         ]);
 
-        $currentYear = SchoolYear::where('is_active', true)->first();
+        $currentYear = $this->activeYear();
+        if (! $currentYear) {
+            return $this->noActiveYear();
+        }
 
         $currentClassId = DB::table('student_school_class')
             ->where('student_id', $student->id)
@@ -123,7 +152,12 @@ class EndOfYearController extends Controller
     // 4. Migration en masse vers l'année supérieure
     public function migrateClass(SchoolClass $class)
     {
-        $currentYear = SchoolYear::where('is_active', true)->first();
+        Gate::authorize('view', $class);
+
+        $currentYear = $this->activeYear();
+        if (! $currentYear) {
+            return $this->noActiveYear();
+        }
 
         $parts = explode('-', $currentYear->name);
         if (count($parts) === 2 && is_numeric($parts[0]) && is_numeric($parts[1])) {
