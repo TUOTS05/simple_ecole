@@ -27,11 +27,15 @@
             class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition @error('class_id') border-red-500 @enderror">
         <option value="">Sélectionner</option>
         @foreach($classes as $class)
-            <option value="{{ $class->id }}" {{ old('class_id') == $class->id ? 'selected' : '' }}>
-                {{ $class->name }}
+            {{-- Pas d'inscription dans une classe dont les frais de scolarité ne sont pas configurés --}}
+            <option value="{{ $class->id }}" {{ old('class_id') == $class->id ? 'selected' : '' }} @disabled($class->total_tuition === null)>
+                {{ $class->name }}{{ $class->total_tuition === null ? ' (frais non configurés)' : '' }}
             </option>
         @endforeach
     </select>
+    @if($classes->contains(fn ($c) => $c->total_tuition === null))
+        <p class="text-xs text-gray-500 mt-1">Les classes sans frais configurés (Paramètres › Frais) ne sont pas sélectionnables.</p>
+    @endif
     @error('class_id')
         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
     @enderror

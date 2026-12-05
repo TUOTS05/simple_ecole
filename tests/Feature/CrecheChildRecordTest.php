@@ -86,6 +86,8 @@ class CrecheChildRecordTest extends TestCase
     public function test_enrolling_a_child_in_a_creche_group_opens_its_creche_record(): void
     {
         Mail::fake();
+        // Les frais du groupe doivent être configurés pour pouvoir y inscrire un enfant.
+        $this->babies->update(['total_tuition' => 300000, 'registration_fee' => 50000]);
 
         $response = $this->actingAs($this->admin)->post(route('app.enrollments.store'), [
             'first_name' => 'Adam', 'last_name' => 'Koné', 'gender' => 'M', 'birth_date' => '2025-06-01',

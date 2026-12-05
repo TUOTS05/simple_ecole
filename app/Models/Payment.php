@@ -22,6 +22,7 @@ class Payment extends Model
         'received_by',
         'notes',
         'receipt_path',
+        'cash_session_id',
 
     ];
 
@@ -31,6 +32,11 @@ class Payment extends Model
     ];
 
     // Relations
+    public function cashSession(): BelongsTo
+    {
+        return $this->belongsTo(CashSession::class);
+    }
+
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);

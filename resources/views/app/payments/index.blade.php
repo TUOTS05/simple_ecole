@@ -7,7 +7,12 @@
     
     @if(session('payment_success'))
         <div class="bg-accent text-white px-6 py-4 rounded-lg mb-6">
-            <div class="font-semibold mb-2">✅ Paiement enregistré avec succès !</div>
+            <div class="font-semibold mb-1">✅ Paiement enregistré avec succès !</div>
+            @if(session('payment_success.message'))
+                <div class="mb-2 text-sm {{ session('payment_success.partial') ? 'bg-white text-orange-800 rounded px-3 py-2 font-semibold' : '' }}">
+                    {{ session('payment_success.partial') ? '⚠️ ' : '' }}{{ session('payment_success.message') }}
+                </div>
+            @endif
             <div class="flex flex-col gap-2 text-sm">
                 <a href="{{ session('payment_success.receipt_url') }}" target="_blank" rel="noopener noreferrer" class="flex items-center text-blue-100 hover:text-white font-bold underline">
                     📥 Télécharger le Reçu de Paiement

@@ -19,7 +19,12 @@
 
     @if($extras->isEmpty())
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 text-center text-gray-500">
-        Aucun extra actif. <a href="{{ route('extras.catalogue.create') }}" class="text-primary underline">Créez-en un</a> d'abord.
+        Aucun extra actif.
+        @can('extras.manage')
+            <a href="{{ route('extras.catalogue.create') }}" class="text-primary underline">Créez-en un</a> d'abord.
+        @else
+            Demandez à l'administration d'en créer un dans le catalogue.
+        @endcan
     </div>
     @else
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">

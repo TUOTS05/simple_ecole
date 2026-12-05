@@ -216,7 +216,7 @@
             @unless($smsEnabled)
             <p class="text-sm bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-3 py-2">
                 Les SMS sont désactivés pour votre école : aucune notification ne partira tant qu'ils ne sont pas activés dans
-                <a href="{{ route('app.settings.sms') }}" class="underline font-semibold">Configuration SMS</a>.
+                @can('settings.manage')<a href="{{ route('app.settings.sms') }}" class="underline font-semibold">Configuration SMS</a>@else la configuration SMS (Paramètres, réservée au directeur)@endcan.
             </p>
             @endunless
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

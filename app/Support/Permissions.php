@@ -26,6 +26,7 @@ class Permissions
             'parents.view' => "Consulter l'annuaire des parents",
             'enrollments.manage' => 'Gérer les inscriptions',
             'payments.manage' => 'Encaisser les paiements de scolarité',
+            'cash.manage' => 'Ouvrir et clôturer la caisse',
             'financial.view' => 'Consulter les états financiers et les relances',
         ],
         'Pédagogie' => [
@@ -84,7 +85,7 @@ class Permissions
         // d'administration par défaut, le directeur peut en ouvrir au cas par cas.
         'teacher' => [],
         'secretary' => ['students.manage', 'enrollments.manage', 'classes.manage', 'attendances.view', 'messages.manage'],
-        'accountant' => ['enrollments.manage', 'payments.manage', 'extras.billing'],
+        'accountant' => ['enrollments.manage', 'payments.manage', 'cash.manage', 'extras.billing'],
         'canteen_manager' => ['extras.canteen'],
         'transport_manager' => ['extras.transport'],
         'care_manager' => ['creche.view', 'creche.attendance', 'creche.journal', 'creche.incidents.validate', 'creche.manage', 'messages.manage'],

@@ -13,12 +13,14 @@ use App\Models\StudentInstallment;
 use App\Models\User;
 use App\Rules\GroupHasRoom;
 use App\Support\CrecheEnrollment;
+use App\Support\EnrollmentGuard;
 use App\Support\PrivateFiles;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class EnrollmentController extends Controller
 {
@@ -61,39 +63,11 @@ class EnrollmentController extends Controller
         return view('app.enrollments.index', compact('enrollments', 'schoolYears', 'classes'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $schoolId = session('current_school_id');
-
-        $students = Student::where('school_id', $schoolId)
-            ->where('status', 'active')
-            ->orderBy('last_name')
-            ->get();
-
-        $schoolYears = SchoolYear::where('school_id', $schoolId)
-            ->orderBy('start_date', 'desc')
-            ->get();
-
-        $classes = SchoolClass::where('school_id', $schoolId)
-            ->orderBy('name')
-            ->get();
-
-        // Récupérer les infos parent de la session si elles existent
-        $parentDetails = session('parent_details', []);
-
-        // Un élève doit toujours être rattaché à une année scolaire active (voir store()).
-        if (! $schoolYears->contains('is_active', true)) {
-            return redirect()->route('app.school-years.index')
-                ->with('error', "Aucune année scolaire active n'est configurée pour votre établissement. Créez-en une (ou activez-en une) avant d'inscrire un élève.");
-        }
-
-        return view('app.enrollments.create', compact(
-            'students',
-            'schoolYears',
-            'classes',
-            'parentDetails'
-
-        ));
+        // Même formulaire d'admission que « Élèves > Nouveau » (qui le soumet à StudentController) :
+        // une seule page, donc un seul jeu de contrôles (année, période, frais, parent existant).
+        return redirect()->route('app.students.create', $request->only('parent_id'));
     }
 
     public function store(Request $request)
@@ -103,7 +77,7 @@ class EnrollmentController extends Controller
             'last_name' => 'required|string|max:100',
             'gender' => 'required|in:M,F',
             'birth_date' => 'required|date|before_or_equal:today',
-            'class_id' => ['required', 'exists:school_classes,id', new GroupHasRoom],
+            'class_id' => ['required', Rule::exists('school_classes', 'id')->where('school_id', session('current_school_id')), new GroupHasRoom],
             'section' => 'nullable|string|max:10',
             'status' => 'required|in:active,inactive,suspended',
             'large_family' => 'nullable|boolean',
@@ -148,11 +122,11 @@ class EnrollmentController extends Controller
         // l'élève était créé quand même mais sans inscription (Enrollment) ni échéancier de
         // frais, car le bloc plus bas ne faisait rien silencieusement si aucune année active
         // n'existait.
-        $activeYear = SchoolYear::where('school_id', $schoolId)->where('is_active', true)->first();
-        if (! $activeYear) {
-            return back()->withErrors([
-                'class_id' => "Aucune année scolaire active n'est configurée pour votre établissement. Créez-en une avant d'inscrire un élève.",
-            ])->withInput();
+        $activeYear = EnrollmentGuard::activeYear($schoolId);
+        $blocker = EnrollmentGuard::schoolBlocker($schoolId)
+            ?? EnrollmentGuard::classBlocker(SchoolClass::findOrFail($validated['class_id']));
+        if ($blocker) {
+            return back()->withErrors(['class_id' => $blocker])->withInput();
         }
 
         // L'email des users est unique globalement (toutes écoles confondues) : si le tuteur
@@ -311,28 +285,9 @@ class EnrollmentController extends Controller
             }
 
             // 7. Gestion du bouton "Ajouter enfant de mêmes parents"
-            if ($request->input('action') === 'add_sibling') {
-                session()->put('parent_details', [
-                    'father_name' => $validated['father_name'],
-                    'father_phone' => $validated['father_phone'],
-                    'father_occupation' => $validated['father_occupation'],
-                    'mother_name' => $validated['mother_name'],
-                    'mother_phone' => $validated['mother_phone'],
-                    'mother_occupation' => $validated['mother_occupation'],
-                    'guardian_first_name' => $validated['guardian_first_name'], // Mis à jour
-                    'guardian_last_name' => $validated['guardian_last_name'],   // Mis à jour
-                    'guardian_phone' => $validated['guardian_phone'],
-                    'guardian_relation' => $validated['guardian_relation'],
-                    'guardian_email' => $validated['guardian_email'],
-                    'guardian_occupation' => $validated['guardian_occupation'],
-                    'guardian_address' => $validated['guardian_address'],
-                    'current_address' => $validated['current_address'],
-                    'permanent_address' => $validated['permanent_address'],
-                ]);
-
-                return redirect()->route('app.students.create') // Redirige vers la création d'élève, pas enrollment
-                    ->with('success', "✅ {$student->first_name} enregistré(e) ! Compte parent lié. Vous pouvez ajouter un frère/une sœur.")
-                    ->withInput();
+            if ($request->input('action') === 'add_sibling' && $parentUser) {
+                return redirect()->route('app.students.create', ['parent_id' => $parentUser->id])
+                    ->with('success', "✅ {$student->first_name} enregistré(e) (matricule {$student->matricule}). Saisissez maintenant son frère ou sa sœur : les informations des parents sont reprises.");
             }
 
             $success = "✅ Inscription réussie ! Matricule : {$student->matricule}. Un compte parent a été créé/lié.";
@@ -398,7 +353,7 @@ class EnrollmentController extends Controller
         }
 
         $validated = $request->validate([
-            'school_class_id' => 'nullable|exists:school_classes,id',
+            'school_class_id' => ['nullable', Rule::exists('school_classes', 'id')->where('school_id', session('current_school_id'))],
             'status' => 'required|in:reserved,enrolled,withdrawn',
             'notes' => 'nullable|string',
         ]);

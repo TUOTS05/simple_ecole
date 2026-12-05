@@ -5,6 +5,7 @@ use App\Http\Controllers\App\AttendanceController;
 use App\Http\Controllers\App\AuthorizedPickupController;
 use App\Http\Controllers\App\BroadcastMessageController;
 use App\Http\Controllers\App\CanteenController;
+use App\Http\Controllers\App\CashSessionController;
 use App\Http\Controllers\App\ClassFeeController;
 use App\Http\Controllers\App\CrecheAssignmentController;
 use App\Http\Controllers\App\CrecheAttendanceController;
@@ -146,8 +147,18 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
     // Paiements
     Route::middleware('permission:payments.manage')->group(function () {
         Route::get('/payments/export', [PaymentController::class, 'export'])->name('payments.export');
+        Route::get('/payments/lookup', [PaymentController::class, 'lookupByMatricule'])->name('payments.lookup');
         Route::resource('/payments', PaymentController::class)->except(['edit', 'update']);
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
+    });
+
+    // Caisse commune : consultation pour qui encaisse, ouverture/clôture réservées au droit cash.manage
+    Route::middleware('permission:payments.manage,cash.manage')->group(function () {
+        Route::get('/cash', [CashSessionController::class, 'index'])->name('cash.index');
+    });
+    Route::middleware('permission:cash.manage')->group(function () {
+        Route::post('/cash/open', [CashSessionController::class, 'open'])->name('cash.open');
+        Route::post('/cash/{cashSession}/close', [CashSessionController::class, 'close'])->name('cash.close');
     });
 
     // Profil personnel du comptable (infos + mot de passe uniquement, pas les infos école :
@@ -165,6 +176,8 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
     // Paramètres de l'école : années scolaires, frais, frais par classe, SMS
     Route::middleware('permission:settings.manage')->group(function () {
         Route::resource('/school-years', SchoolYearController::class);
+        Route::post('/school-years/{schoolYear}/extend-enrollment', [SchoolYearController::class, 'extendEnrollment'])
+            ->name('school-years.extend-enrollment');
         Route::resource('/fees', FeeController::class);
 
         Route::get('/class-fees', [ClassFeeController::class, 'index'])->name('class-fees.index');
@@ -181,6 +194,8 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
 
     // Élèves
     Route::middleware('permission:students.manage')->group(function () {
+        // Recherche d'un parent déjà enregistré (admission d'un frère ou d'une sœur)
+        Route::get('/students/parent-lookup', [StudentController::class, 'parentLookup'])->name('students.parent-lookup');
         Route::resource('/students', StudentController::class);
         Route::get('/students/by-matricule/{matricule}', [StudentController::class, 'getByMatricule'])
             ->name('students.by-matricule');

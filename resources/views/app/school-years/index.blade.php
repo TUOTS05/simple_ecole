@@ -35,6 +35,7 @@
                     <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Nom</th>
                     <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Début</th>
                     <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Fin</th>
+                    <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Inscriptions</th>
                     <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Statut</th>
                     <th class="text-left py-3 px-4 text-sm font-semibold text-gray-600">Actions</th>
                 </tr>
@@ -45,6 +46,15 @@
                         <td class="py-3 px-4 font-semibold">{{ $year->name }}</td>
                         <td class="py-3 px-4 text-sm">{{ $year->start_date->format('d/m/Y') }}</td>
                         <td class="py-3 px-4 text-sm">{{ $year->end_date->format('d/m/Y') }}</td>
+                        <td class="py-3 px-4 text-sm">
+                            @if($year->enrollment_start_date || $year->enrollment_end_date)
+                                {{ $year->enrollment_start_date?->format('d/m/Y') ?? '…' }} → {{ $year->enrollmentClosesOn()?->format('d/m/Y') ?? '…' }}
+                                @if($year->enrollment_extended_until)<span class="block text-xs text-primary">prolongée</span>@endif
+                                @if($year->is_active && $year->enrollmentClosedReason())<span class="block text-xs font-semibold text-red-600">fermées</span>@endif
+                            @else
+                                <span class="text-gray-400">Sans limite</span>
+                            @endif
+                        </td>
                         <td class="py-3 px-4">
                             @if($year->is_active)
                                 <span class="px-3 py-1 rounded-full text-xs font-semibold bg-accent text-white">
@@ -77,7 +87,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="py-8 text-center text-gray-500">
+                        <td colspan="6" class="py-8 text-center text-gray-500">
                             Aucune année scolaire créée
                         </td>
                     </tr>

@@ -50,7 +50,9 @@
                         </label>
                         <p class="text-xs text-gray-500 mt-1">Une seule année peut être active à la fois</p>
                     </div>
-                    
+
+                    @include('app.school-years._enrollment-period')
+
                 </div>
                 
                 <div class="mt-8 flex space-x-4">

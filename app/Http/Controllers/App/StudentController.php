@@ -16,12 +16,15 @@ use App\Models\User;
 use App\Rules\GroupHasRoom;
 use App\Services\StudentCardService;
 use App\Support\CrecheEnrollment;
+use App\Support\EnrollmentGuard;
+use App\Support\ParentPrefill;
 use App\Support\PrivateFiles;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class StudentController extends Controller
@@ -54,13 +57,16 @@ class StudentController extends Controller
             $query->where('section', $request->section);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('first_name', 'like', '%'.$search.'%')
                     ->orWhere('last_name', 'like', '%'.$search.'%')
-                    ->orWhere('matricule', 'like', '%'.$search.'%');
+                    ->orWhere('matricule', 'like', '%'.$search.'%')
+                    ->orWhere('admission_number', 'like', '%'.$search.'%');
             });
+            // Un matricule saisi en entier remonte l'élève concerné en tête de liste.
+            $query->orderByRaw('CASE WHEN matricule = ? THEN 0 ELSE 1 END', [$search]);
         }
 
         $students = $query->with(['classes'])
@@ -76,23 +82,56 @@ class StudentController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         $schoolId = session('current_school_id');
 
         $classes = SchoolClass::where('school_id', $schoolId)->orderBy('name')->get();
         $schoolYears = SchoolYear::where('school_id', $schoolId)->orderBy('start_date', 'desc')->get();
-        $parentDetails = session('parent_details', []);
 
         // Un élève doit toujours être rattaché à une année scolaire active : sans ça, l'inscription
         // se faisait quand même auparavant, mais silencieusement sans dossier d'inscription ni
         // échéancier de frais (l'élève restait "orphelin" de toute année scolaire).
         if (! $schoolYears->contains('is_active', true)) {
             return redirect()->route('app.school-years.index')
-                ->with('error', "Aucune année scolaire active n'est configurée pour votre établissement. Créez-en une (ou activez-en une) avant d'inscrire un élève.");
+                ->with('error', EnrollmentGuard::schoolBlocker($schoolId));
         }
 
-        return view('app.enrollments.create', compact('classes', 'schoolYears', 'parentDetails'));
+        // Période d'inscription close (ou pas encore ouverte) : formulaire affiché mais verrouillé.
+        $enrollmentClosed = EnrollmentGuard::schoolBlocker($schoolId);
+
+        // Frère ou sœur d'un enfant déjà inscrit : le parent choisi pré-remplit le formulaire.
+        $parentDetails = [];
+        if ($request->filled('parent_id') && $parent = ParentPrefill::findParent($schoolId, $request->integer('parent_id'))) {
+            $parentDetails = ParentPrefill::details($parent, $schoolId);
+        }
+
+        return view('app.enrollments.create', compact('classes', 'schoolYears', 'parentDetails', 'enrollmentClosed'));
+    }
+
+    /**
+     * Parents déjà enregistrés correspondant à la recherche (nom, téléphone, email), avec leurs
+     * enfants et les valeurs à reporter dans le formulaire d'admission.
+     */
+    public function parentLookup(Request $request)
+    {
+        $schoolId = (int) session('current_school_id');
+        $term = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
+
+        return response()->json(ParentPrefill::search($schoolId, $term)->map(fn (User $parent) => [
+            'id' => $parent->id,
+            'name' => trim($parent->last_name.' '.$parent->first_name),
+            'email' => $parent->email,
+            'phone' => $parent->phone,
+            'children' => ParentPrefill::children($parent, $schoolId)
+                ->map(fn ($c) => trim($c->last_name.' '.$c->first_name).($c->matricule ? " ({$c->matricule})" : ''))
+                ->values(),
+            'details' => ParentPrefill::details($parent, $schoolId),
+        ])->values());
     }
 
     public function store(Request $request)
@@ -102,7 +141,7 @@ class StudentController extends Controller
             'last_name' => 'required|string|max:100',
             'gender' => 'required|in:M,F',
             'birth_date' => 'required|date|before_or_equal:today',
-            'class_id' => ['required', 'exists:school_classes,id', new GroupHasRoom],
+            'class_id' => ['required', Rule::exists('school_classes', 'id')->where('school_id', session('current_school_id')), new GroupHasRoom],
             'section' => 'required|string|max:10',
             'status' => 'required|in:active,inactive,suspended',
             'large_family' => 'required|boolean',
@@ -161,11 +200,13 @@ class StudentController extends Controller
         // l'élève était créé quand même mais sans inscription (Enrollment) ni échéancier de
         // frais, car le bloc plus bas ne faisait rien silencieusement si aucune année active
         // n'existait.
-        $activeYear = SchoolYear::where('school_id', $schoolId)->where('is_active', true)->first();
-        if (! $activeYear) {
-            return back()->withErrors([
-                'class_id' => "Aucune année scolaire active n'est configurée pour votre établissement. Créez-en une avant d'inscrire un élève.",
-            ])->withInput();
+        // Même contrôle pour la période d'inscription (dates de l'année active) et les frais
+        // de la classe : aucune inscription hors période ni dans une classe sans frais configurés.
+        $activeYear = EnrollmentGuard::activeYear($schoolId);
+        $blocker = EnrollmentGuard::schoolBlocker($schoolId)
+            ?? EnrollmentGuard::classBlocker(SchoolClass::findOrFail($validated['class_id']));
+        if ($blocker) {
+            return back()->withErrors(['class_id' => $blocker])->withInput();
         }
 
         // Si le client n'a pas envoyé de numéro de reçu, on en génère un côté serveur.
@@ -326,28 +367,13 @@ class StudentController extends Controller
             }
 
             // 7. Gestion du bouton "Ajouter enfant de mêmes parents"
-            if ($request->input('action') === 'add_sibling') {
-                session()->put('parent_details', [
-                    'father_name' => $validated['father_name'],
-                    'father_phone' => $validated['father_phone'],
-                    'father_occupation' => $validated['father_occupation'],
-                    'mother_name' => $validated['mother_name'],
-                    'mother_phone' => $validated['mother_phone'],
-                    'mother_occupation' => $validated['mother_occupation'],
-                    'guardian_first_name' => $validated['guardian_first_name'], // Mis à jour
-                    'guardian_last_name' => $validated['guardian_last_name'],   // Mis à jour
-                    'guardian_phone' => $validated['guardian_phone'],
-                    'guardian_relation' => $validated['guardian_relation'],
-                    'guardian_email' => $validated['guardian_email'],
-                    'guardian_occupation' => $validated['guardian_occupation'],
-                    'guardian_address' => $validated['guardian_address'],
-                    'current_address' => $validated['current_address'],
-                    'permanent_address' => $validated['permanent_address'],
-                ]);
-
-                return redirect()->route('app.students.create') // Redirige vers la création d'élève, pas enrollment
-                    ->with('success', "✅ {$student->first_name} enregistré(e) ! Compte parent lié. Vous pouvez ajouter un frère/une sœur.")
-                    ->withInput();
+            // « Enregistrer et ajouter un enfant des mêmes parents » : le formulaire se rouvre vide
+            // pour l'enfant, mais pré-rempli avec ce parent (père, mère, tuteur, adresses). Avant,
+            // withInput() recopiait aussi l'enfant précédent et la session gardait ces infos parent
+            // pour toutes les admissions suivantes.
+            if ($request->input('action') === 'add_sibling' && $parentUser) {
+                return redirect()->route('app.students.create', ['parent_id' => $parentUser->id])
+                    ->with('success', "✅ {$student->first_name} enregistré(e) (matricule {$student->matricule}). Saisissez maintenant son frère ou sa sœur : les informations des parents sont reprises.");
             }
 
             $success = "✅ Inscription réussie ! Matricule : {$student->matricule}. Un compte parent a été créé/lié.";
@@ -675,7 +701,7 @@ class StudentController extends Controller
             'last_name' => 'required|string|max:100',
             'gender' => 'required|in:M,F',
             'birth_date' => 'required|date|before_or_equal:today',
-            'class_id' => ['required', 'exists:school_classes,id', new GroupHasRoom($student->id)],
+            'class_id' => ['required', Rule::exists('school_classes', 'id')->where('school_id', session('current_school_id')), new GroupHasRoom($student->id)],
             'section' => 'nullable|string|max:10',
             'status' => 'required|in:active,inactive,suspended',
             'large_family' => 'required|boolean',

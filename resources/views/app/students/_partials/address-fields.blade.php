@@ -35,7 +35,7 @@
                 Adresse actuelle
             </label>
             <textarea name="current_address" id="current_address" rows="2"
-                      class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition resize-none">{{ old('current_address') }}</textarea>
+                      class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition resize-none">{{ old('current_address', $parentDetails['current_address'] ?? '') }}</textarea>
         </div>
 
         <div>
@@ -43,7 +43,7 @@
                 Adresse permanente
             </label>
             <textarea name="permanent_address" id="permanent_address" rows="2"
-                      class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition resize-none">{{ old('permanent_address') }}</textarea>
+                      class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition resize-none">{{ old('permanent_address', $parentDetails['permanent_address'] ?? '') }}</textarea>
         </div>
     </div>
 </div>

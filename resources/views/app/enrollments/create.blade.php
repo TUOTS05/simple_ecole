@@ -25,8 +25,21 @@
         </a>
     </div>
 
+    @if(session('success'))
+        <div class="mb-6 bg-green-50 border-l-4 border-green-500 text-green-800 px-4 py-3 rounded">{{ session('success') }}</div>
+    @endif
+
+    @if($enrollmentClosed ?? null)
+        <div class="mb-6 bg-red-50 border-l-4 border-red-500 text-red-800 px-4 py-4 rounded" role="alert">
+            <p class="font-bold">🔒 Inscriptions fermées</p>
+            <p class="text-sm mt-1">{{ $enrollmentClosed }}</p>
+        </div>
+    @endif
+
     <form action="{{ route('app.students.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
+        {{-- Période d'inscription close : le formulaire reste consultable mais ne peut pas être envoyé. --}}
+        <fieldset @disabled($enrollmentClosed ?? null) class="space-y-6 disabled:opacity-60">
 
         @include('app.students._partials.validation-errors')
 
@@ -84,11 +97,6 @@
                         class="w-full px-4 py-2.5 bg-gray-100 border border-gray-300 text-gray-600 text-sm rounded-lg cursor-not-allowed"
                         placeholder="Généré automatiquement après sauvegarde">
                 </div>
-                <!-- Remplacez votre bouton actuel par celui-ci -->
-                <button type="submit" name="action" value="add_sibling" class="text-blue-600 hover:text-blue-800 font-semibold flex items-center text-sm transition focus:outline-none">
-                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                    Ajouter Enfant de mêmes parents
-                </button>
             </div>
         </div>
 
@@ -99,6 +107,24 @@
                     <span class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mr-3 text-sm font-bold">2</span>
                     Détails du parent tuteur
                 </h2>
+            </div>
+
+            {{-- Parent déjà enregistré (frère ou sœur d'un enfant inscrit) : reprend toutes ses informations --}}
+            <div class="px-6 pt-6">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <label for="parent_search" class="block text-sm font-semibold text-blue-900 mb-1.5">
+                        🔎 Parent déjà enregistré ? Recherchez-le pour inscrire un frère ou une sœur
+                    </label>
+                    <input type="search" id="parent_search" autocomplete="off"
+                           placeholder="Nom, prénom, téléphone ou email du parent"
+                           class="w-full px-4 py-2.5 bg-white border border-blue-300 text-gray-900 text-base rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
+                    <div id="parent_results" class="mt-2 space-y-2"></div>
+                    <p id="parent_selected" class="{{ !empty($parentDetails) ? '' : 'hidden' }} mt-2 text-sm font-semibold text-green-800">
+                        @if(!empty($parentDetails))
+                            ✅ Parent repris : {{ $parentDetails['guardian_last_name'] }} {{ $parentDetails['guardian_first_name'] }} ({{ $parentDetails['guardian_email'] }}). Vérifiez puis complétez les informations de l'enfant.
+                        @endif
+                    </p>
+                </div>
             </div>
 
             <div class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -125,12 +151,16 @@
             <a href="{{ route('app.students.index') }}" class="inline-flex justify-center items-center px-6 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 transition shadow-sm">
                 Annuler
             </a>
+            <button type="submit" name="action" value="add_sibling" class="inline-flex justify-center items-center px-6 py-3 text-sm font-semibold text-primary bg-white border border-primary rounded-lg hover:bg-blue-50 transition shadow-sm">
+                Enregistrer et ajouter un frère ou une sœur
+            </button>
             <button type="submit" class="inline-flex justify-center items-center px-8 py-3 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-dark focus:ring-2 focus:ring-offset-2 focus:ring-primary shadow-lg transition transform hover:-translate-y-0.5">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                 Sauvegarder
             </button>
         </div>
 
+        </fieldset>
     </form>
 </div>
 
@@ -314,5 +344,65 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
+// Recherche d'un parent déjà enregistré : choisir un résultat recopie père, mère, tuteur et adresses
+(function () {
+    const input = document.getElementById('parent_search');
+    const results = document.getElementById('parent_results');
+    const selected = document.getElementById('parent_selected');
+    if (!input) return;
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let timer = null;
+    let found = [];
+
+    function fill(details) {
+        Object.entries(details).forEach(([name, value]) => {
+            if (name === 'guardian_type') {
+                const radio = document.querySelector(`input[name="guardian_type"][value="${value || 'other'}"]`);
+                if (radio) radio.checked = true;
+                return;
+            }
+            const field = document.querySelector(`[name="${name}"]`);
+            if (field && field.type !== 'file') field.value = value ?? '';
+        });
+    }
+
+    function render() {
+        if (!found.length) {
+            results.innerHTML = '<p class="text-sm text-gray-600">Aucun parent trouvé. Saisissez ses informations ci-dessous.</p>';
+            return;
+        }
+        results.innerHTML = found.map((p, i) => `
+            <button type="button" data-i="${i}" class="w-full text-left bg-white border border-blue-200 hover:border-primary hover:bg-blue-100 rounded-lg px-4 py-3 transition">
+                <span class="block font-semibold text-gray-900">${esc(p.name)}</span>
+                <span class="block text-sm text-gray-600">${esc(p.phone || '')}${p.phone && p.email ? ' · ' : ''}${esc(p.email || '')}</span>
+                <span class="block text-xs text-gray-500 mt-0.5">${p.children.length ? 'Enfant(s) : ' + p.children.map(esc).join(', ') : 'Aucun enfant rattaché'}</span>
+            </button>`).join('');
+    }
+
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        const q = input.value.trim();
+        if (q.length < 2) { results.innerHTML = ''; return; }
+        timer = setTimeout(() => {
+            fetch("{{ route('app.students.parent-lookup') }}?q=" + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+                .then(r => r.ok ? r.json() : [])
+                .then(data => { found = data; render(); })
+                .catch(() => { results.innerHTML = '<p class="text-sm text-red-600">La recherche a échoué. Réessayez.</p>'; });
+        }, 300);
+    });
+
+    results.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-i]');
+        if (!btn) return;
+        const parent = found[+btn.dataset.i];
+        fill(parent.details);
+        results.innerHTML = '';
+        input.value = '';
+        selected.textContent = `✅ Parent repris : ${parent.name} (${parent.email}). Vérifiez puis complétez les informations de l'enfant.`;
+        selected.classList.remove('hidden');
+    });
+})();
 </script>
 @endsection

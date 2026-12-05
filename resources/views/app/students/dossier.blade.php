@@ -71,6 +71,14 @@
                     @endif
                 </span>
             </div>
+            @can('payments.manage')
+            <div class="-mt-2 mb-4">
+                <a href="{{ route('app.payments.create', ['enrollment_id' => $enrollment->id]) }}"
+                   class="inline-flex items-center px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition shadow-sm">
+                    💰 Payer
+                </a>
+            </div>
+            @endcan
 
             <div class="grid grid-cols-3 gap-4 mb-4">
                 <div class="bg-gray-50 p-4 rounded">

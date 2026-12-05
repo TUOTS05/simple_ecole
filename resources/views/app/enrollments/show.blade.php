@@ -92,7 +92,7 @@
         </div>
         
         <!-- Bouton Ajouter Paiement -->
-        @if($enrollment->tuition_fee_remaining > 0 || !$enrollment->registration_fee_paid)
+        @if(($enrollment->tuition_fee_remaining > 0 || !$enrollment->registration_fee_paid) && auth()->user()->can('payments.manage'))
             <div class="bg-white rounded-lg shadow p-6 mb-6">
                 <h2 class="text-xl font-bold text-gray-800 mb-4">Actions de paiement</h2>
                 <div class="flex space-x-4">

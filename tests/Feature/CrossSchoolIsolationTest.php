@@ -151,6 +151,8 @@ class CrossSchoolIsolationTest extends TestCase
         $accountantA = $this->makeAccountant($schoolA);
         $ctx = $this->makeEnrollmentContext($schoolA);
 
+        $this->actingAs($accountantA)->post(route('app.cash.open'), ['opening_float' => 0])->assertRedirect();
+
         $response = $this->actingAs($accountantA)->post(route('app.payments.store'), [
             'student_id' => $ctx['student']->id,
             'enrollment_id' => $ctx['enrollment']->id,

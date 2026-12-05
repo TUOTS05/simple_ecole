@@ -18,9 +18,9 @@
 </a>
 @endcan
 
-@canany(['enrollments.manage', 'payments.manage'])
+@canany(['enrollments.manage', 'payments.manage', 'cash.manage'])
 <!-- Groupe : Scolarité & Finances -->
-<div x-data="{ open: {{ request()->routeIs('app.enrollments.*') || request()->routeIs('app.payments.*') ? 'true' : 'false' }} }" class="space-y-1">
+<div x-data="{ open: {{ request()->routeIs('app.enrollments.*') || request()->routeIs('app.payments.*') || request()->routeIs('app.cash.*') ? 'true' : 'false' }} }" class="space-y-1">
     <button @click="if(!sidebarOpen) sidebarOpen = true; open = !open" title="Scolarité & Finances"
         class="w-full flex items-center justify-between px-3 py-3 rounded-lg transition text-gray-700 hover:bg-gray-100 focus:outline-none">
         <div class="flex items-center">
@@ -38,6 +38,9 @@
         @can('payments.manage')
         <a href="{{ route('app.payments.index') }}" title="Paiements" class="{{ $subLink(request()->routeIs('app.payments.*')) }}">Paiements</a>
         @endcan
+        @canany(['payments.manage', 'cash.manage'])
+        <a href="{{ route('app.cash.index') }}" title="Caisse" class="{{ $subLink(request()->routeIs('app.cash.*')) }}">Caisse</a>
+        @endcanany
     </div>
 </div>
 @endcanany

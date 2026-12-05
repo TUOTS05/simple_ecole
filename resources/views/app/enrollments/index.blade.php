@@ -214,10 +214,12 @@
                                    class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Voir détails">
                                     👁️
                                 </a>
+                                @can('payments.manage')
                                 <a href="{{ route('app.payments.create', ['enrollment_id' => $enrollment->id, 'student_id' => $enrollment->student_id]) }}" 
                                    class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition" title="Enregistrer un paiement">
                                     💰
                                 </a>
+                                @endcan
                                 <form action="{{ route('app.enrollments.destroy', $enrollment) }}" method="POST" class="inline" 
                                       onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette inscription ?')">
                                     @csrf

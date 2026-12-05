@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\App;
 
 use App\Http\Controllers\Controller;
+use App\Models\CashSession;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\SchoolClass;
@@ -97,38 +98,81 @@ class PaymentController extends Controller
         $selectedStudentId = $request->get('student_id');
         $selectedPaymentType = $request->get('payment_type');
 
-        $students = collect();
-        $selectedEnrollment = null;
-        $pendingInstallments = collect();
-
-        // 3. Si un élève est sélectionné, on charge ses données
-        if ($selectedStudentId && $selectedYearId) {
-            $selectedEnrollment = Enrollment::where('student_id', $selectedStudentId)
-                ->where('school_year_id', $selectedYearId)
-                ->first();
-
-            if ($selectedEnrollment) {
-                // Charger les élèves de la même classe pour le select
-                $students = Student::where('school_id', $schoolId)
-                    ->where('status', 'active')
-                    ->whereHas('classes', function ($q) use ($selectedEnrollment) {
-                        $q->where('school_classes.id', $selectedEnrollment->school_class_id);
-                    })
-                    ->orderBy('last_name')
-                    ->get();
-
-                $pendingInstallments = StudentInstallment::where('enrollment_id', $selectedEnrollment->id)
-                    ->whereIn('status', ['pending', 'partial'])
-                    ->orderBy('due_date', 'asc')
-                    ->get();
-            }
+        // Arrivée depuis un bouton « Payer » (dossier élève, inscriptions, tableau de bord) : on
+        // retrouve l'inscription visée pour pré-remplir année, cycle, classe et élève. Les liens
+        // passaient enrollment_id sans que cette page le lise : le formulaire s'ouvrait vide.
+        $enrollment = $this->resolvePrefillEnrollment(
+            $schoolId, $request->integer('enrollment_id'), $request->integer('student_id'), $request->integer('school_year_id')
+        );
+        if ($enrollment) {
+            $selectedYearId = $enrollment->school_year_id;
+            $selectedClassId = $enrollment->school_class_id;
+            $selectedCycle = $enrollment->schoolClass?->cycle;
+            $selectedStudentId = $enrollment->student_id;
         }
 
+        $cashOpen = CashSession::openFor((int) $schoolId) !== null;
+
         return view('app.payments.create', compact(
-            'schoolYears', 'cycles', 'classes', 'students',
+            'schoolYears', 'cycles', 'classes',
             'selectedYearId', 'selectedCycle', 'selectedClassId',
-            'selectedStudentId', 'selectedPaymentType', 'selectedEnrollment', 'pendingInstallments'
+            'selectedStudentId', 'selectedPaymentType', 'cashOpen'
         ));
+    }
+
+    /**
+     * Inscription à pré-sélectionner : par enrollment_id, ou par élève (année demandée, sinon
+     * année active, sinon sa dernière inscription). Limitée à l'école courante.
+     */
+    private function resolvePrefillEnrollment($schoolId, int $enrollmentId, int $studentId, int $yearId = 0): ?Enrollment
+    {
+        $query = Enrollment::where('school_id', $schoolId)->with('schoolClass');
+
+        if ($enrollmentId) {
+            return $query->whereKey($enrollmentId)->first();
+        }
+
+        if (! $studentId) {
+            return null;
+        }
+
+        $query->where('student_id', $studentId);
+        $yearId = $yearId ?: SchoolYear::where('school_id', $schoolId)->where('is_active', true)->value('id');
+
+        return (clone $query)->where('school_year_id', $yearId)->first()
+            ?? $query->latest('id')->first();
+    }
+
+    /**
+     * Recherche d'un élève par matricule depuis le formulaire de paiement : renvoie de quoi
+     * positionner année, cycle et classe ; les échéances sont ensuite rechargées avec la classe.
+     */
+    public function lookupByMatricule(Request $request)
+    {
+        $schoolId = session('current_school_id');
+        $matricule = trim((string) $request->query('matricule', ''));
+
+        if ($matricule === '') {
+            return response()->json(['message' => 'Saisissez un matricule.'], 422);
+        }
+
+        $student = Student::where('school_id', $schoolId)->where('matricule', $matricule)->first();
+        if (! $student) {
+            return response()->json(['message' => "Aucun élève ne porte le matricule « {$matricule} »."], 404);
+        }
+
+        $enrollment = $this->resolvePrefillEnrollment($schoolId, 0, $student->id, $request->integer('year_id'));
+        if (! $enrollment) {
+            return response()->json(['message' => trim($student->last_name.' '.$student->first_name).' n\'a aucune inscription.'], 404);
+        }
+
+        return response()->json([
+            'student_id' => $student->id,
+            'name' => trim($student->last_name.' '.$student->first_name),
+            'school_year_id' => $enrollment->school_year_id,
+            'class_id' => $enrollment->school_class_id,
+            'cycle' => $enrollment->schoolClass?->cycle,
+        ]);
     }
 
     /**
@@ -159,6 +203,14 @@ class PaymentController extends Controller
         abort_unless($request->user()->can('view', $student), 404);
         abort_unless($request->user()->can('view', $enrollment), 404);
         abort_unless($request->user()->can('view', $installment), 404);
+
+        // Caisse commune : aucun encaissement sans caisse ouverte ; le paiement y est rattaché.
+        $cashSession = CashSession::openFor((int) $enrollment->school_id);
+        if (! $cashSession) {
+            return back()->withErrors([
+                'cash' => "La caisse est fermée. Elle doit être ouverte (menu Scolarité & Finances › Caisse) avant d'enregistrer un paiement.",
+            ])->withInput();
+        }
 
         // Récupération de l'école et de l'utilisateur (Nettoyé des doublons)
         $school = $enrollment->school ?? $student->school;
@@ -204,6 +256,7 @@ class PaymentController extends Controller
             'reference' => $validatedData['reference'] ?? null,
             'notes' => $validatedData['notes'] ?? null,
             'received_by' => auth()->id(),
+            'cash_session_id' => $cashSession->id,
         ]);
 
         // Variable pour stocker le chemin de la carte (sera null si ce n'est pas une inscription)
@@ -266,10 +319,20 @@ class PaymentController extends Controller
 
         $successMessage .= '</div>';
 
+        // Message explicite sur l'état de l'échéance après ce paiement (soldée ou partielle).
+        $fcfa = fn ($v) => number_format($v, 0, ',', ' ').' FCFA';
+        $remainingAfter = max(0, $totalAmount - $newPaidAmount);
+        $statusMessage = $installmentStatus === 'paid'
+            ? "« {$installment->description} » est entièrement réglée ({$fcfa($totalAmount)})."
+            : "Paiement partiel : {$fcfa($validatedData['amount'])} versés sur « {$installment->description} ». "
+                ."Déjà réglé : {$fcfa($newPaidAmount)} sur {$fcfa($totalAmount)}. Reste à payer : {$fcfa($remainingAfter)}.";
+
         return redirect()->route('app.payments.index')
             ->with('payment_success', [
                 'receipt_url' => $receiptUrl,
                 'card_url' => $cardPath ? asset('storage/'.$cardPath) : null,
+                'partial' => $installmentStatus !== 'paid',
+                'message' => $statusMessage,
             ]);
     }
 
