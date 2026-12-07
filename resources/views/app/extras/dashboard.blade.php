@@ -52,7 +52,7 @@
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
         <h3 class="text-lg font-bold text-gray-800 mb-4">📈 CA encaissé par mois (12 derniers mois)</h3>
-        <canvas id="monthlyRevenueChart" height="90"></canvas>
+        <div class="relative h-56 sm:h-64"><canvas id="monthlyRevenueChart"></canvas></div>
     </div>
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
@@ -60,7 +60,7 @@
         @if($byExtra->isEmpty())
         <p class="text-gray-500 text-center py-8">Aucune donnée pour cette année scolaire.</p>
         @else
-        <canvas id="byExtraChart" height="100"></canvas>
+        <div class="relative h-56 sm:h-64"><canvas id="byExtraChart"></canvas></div>
 
         <div class="overflow-x-auto mt-6">
             <table class="w-full text-sm">
@@ -104,7 +104,7 @@
                 tension: 0.3,
             }],
         },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
     });
 
     @if($byExtra->isNotEmpty())
@@ -122,7 +122,7 @@
                 backgroundColor: '#93c5fd',
             }],
         },
-        options: { responsive: true, scales: { y: { beginAtZero: true } } },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
     });
     @endif
 </script>

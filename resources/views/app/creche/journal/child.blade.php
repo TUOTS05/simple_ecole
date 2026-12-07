@@ -63,7 +63,7 @@
 
     <!-- Carnet du jour (humeur + message publiés aux parents) -->
     <div class="bg-white rounded-lg shadow-sm border border-pink-100 p-4 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-semibold text-gray-800">📒 Carnet du jour pour les parents</h2>
             @if($summary)
             <span class="text-xs text-green-700">Publié à {{ $summary->published_at->format('H:i') }} {{ $summary->is_automatic && ! $summary->publisher ? 'automatiquement' : 'par '.$summary->publisher?->full_name }}</span>

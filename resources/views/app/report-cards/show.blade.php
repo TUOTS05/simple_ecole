@@ -7,11 +7,11 @@
 
 <div class="max-w-5xl mx-auto">
 
-    <div class="mb-6 flex justify-between items-center no-print">
+    <div class="mb-6 flex flex-wrap justify-between items-center no-print gap-3">
         <a href="{{ route('app.report-cards.index') }}" class="text-primary hover:text-primary-dark font-semibold flex items-center">
             ← Retour à la liste
         </a>
-        <div class="flex space-x-3">
+        <div class="flex flex-wrap gap-3">
             <a href="{{ route('app.report-cards.edit', $reportCard) }}"
                 class="bg-yellow-500 hover:bg-yellow-600 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center">
                 ✏️ Modifier
@@ -58,7 +58,7 @@
         </div>
 
         <!-- Informations élève -->
-        <div class="grid grid-cols-3 gap-4 mb-6 border-b border-gray-300 pb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 border-b border-gray-300 pb-4">
             <div>
                 <p class="text-sm text-gray-600 uppercase">Nom et Prénoms</p>
                 <p class="font-bold text-lg">
@@ -170,7 +170,7 @@
         </table>
 
         <!-- Résumé -->
-        <div class="grid grid-cols-3 gap-6 mb-6 border-b-2 border-blue-300 pb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 mb-6 border-b-2 border-blue-300 pb-6">
             <div class="text-center p-4 bg-blue-50 rounded-lg">
                 <p class="text-sm text-gray-600 mb-2 uppercase">Classement</p>
                 <p class="text-3xl font-bold text-blue-800">{{ $reportCard->rank }}<span class="text-lg text-gray-500"> / {{ $reportCard->total_students }}</span></p>

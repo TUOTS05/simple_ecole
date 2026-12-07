@@ -84,7 +84,7 @@
                 <textarea name="conditions" rows="2" maxlength="1000" class="w-full px-4 py-2 border border-gray-300 rounded-lg">{{ old('conditions') }}</textarea>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4">
+            <div class="flex flex-wrap justify-end gap-3 pt-4">
                 <a href="{{ route('extras.catalogue.index') }}" class="px-6 py-2 rounded-lg font-semibold text-gray-600 hover:bg-gray-100 transition">Annuler</a>
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 rounded-lg font-semibold transition">Créer l'extra</button>
             </div>

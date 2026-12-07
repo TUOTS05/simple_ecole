@@ -96,7 +96,7 @@
             <textarea name="particularities" rows="4" maxlength="2000" class="{{ $input }}">{{ old('particularities', $profile->particularities) }}</textarea>
         </div>
 
-        <div class="flex gap-4">
+        <div class="flex flex-wrap gap-4">
             <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-semibold transition">Enregistrer le dossier</button>
             <a href="{{ route('app.creche.children.show', $student) }}" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-6 py-3 rounded-lg font-semibold transition">Annuler</a>
         </div>

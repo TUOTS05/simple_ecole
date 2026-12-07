@@ -103,7 +103,7 @@
             </div>
 
             <!-- Boutons -->
-            <div class="flex justify-end space-x-4 pt-4 border-t border-gray-200">
+            <div class="flex flex-wrap justify-end pt-4 border-t border-gray-200 gap-4">
                 <button type="button" onclick="document.getElementById('contractForm').reset()" 
                     class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-3 rounded-lg font-semibold transition">
                     Annuler

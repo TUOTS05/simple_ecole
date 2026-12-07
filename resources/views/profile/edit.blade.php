@@ -138,7 +138,7 @@
                                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500">
                             </div>
 
-                            <div class="flex justify-end space-x-3">
+                            <div class="flex flex-wrap justify-end gap-3">
                                 <button type="button" onclick="document.getElementById('delete-account-modal').classList.add('hidden')"
                                         class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition">
                                     Annuler

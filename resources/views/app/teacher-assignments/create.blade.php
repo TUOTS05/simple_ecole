@@ -63,7 +63,7 @@
                     <!-- Type d'assignation -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Fonction dans la classe *</label>
-                        <div class="flex space-x-4">
+                        <div class="flex flex-wrap gap-4">
                             <label class="flex items-center space-x-2 cursor-pointer">
                                 <input type="radio" name="is_main_teacher" value="1" checked class="form-radio text-primary">
                                 <span class="text-gray-700">Enseignant Titulaire (Principal)</span>
@@ -77,7 +77,7 @@
 
                 </div>
                 
-                <div class="mt-8 flex space-x-4">
+                <div class="mt-8 flex flex-wrap gap-4">
                     <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-semibold transition">
                         Enregistrer l'assignation
                     </button>

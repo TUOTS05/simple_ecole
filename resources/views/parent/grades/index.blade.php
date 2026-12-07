@@ -35,7 +35,7 @@
     @if(count($progression['labels']) >= 2)
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
             <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">Progression de la moyenne</h2>
-            <canvas id="progressionChart" height="90"></canvas>
+            <div class="relative h-56 sm:h-64"><canvas id="progressionChart"></canvas></div>
         </div>
         @push('scripts')
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -56,7 +56,7 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: { y: { min: 0, max: 20, ticks: { stepSize: 5 } } }
                 }

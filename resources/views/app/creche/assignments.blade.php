@@ -37,17 +37,17 @@
         <h2 class="font-semibold text-gray-800 mb-4">Nouvelle affectation</h2>
         <form action="{{ route('app.creche.assignments.store') }}" method="POST" class="flex flex-wrap gap-4 items-end">
             @csrf
-            <div>
+            <div class="w-full sm:w-auto">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Groupe *</label>
-                <select name="school_class_id" required class="px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                <select name="school_class_id" required class="w-full sm:w-auto max-w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
                     @foreach($groups as $group)
                     <option value="{{ $group->id }}" {{ (string) old('school_class_id') === (string) $group->id ? 'selected' : '' }}>{{ $group->name }}</option>
                     @endforeach
                 </select>
             </div>
-            <div>
+            <div class="w-full sm:w-auto min-w-0">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Personne *</label>
-                <select name="user_id" required class="px-4 py-2 border border-gray-300 rounded-lg bg-white">
+                <select name="user_id" required class="w-full sm:w-auto max-w-full px-4 py-2 border border-gray-300 rounded-lg bg-white">
                     @foreach($candidates as $person)
                     <option value="{{ $person->id }}" {{ (string) old('user_id') === (string) $person->id ? 'selected' : '' }}>{{ $person->full_name }} ({{ $person->role_label }})</option>
                     @endforeach

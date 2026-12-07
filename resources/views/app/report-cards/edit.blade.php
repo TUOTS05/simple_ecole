@@ -127,7 +127,7 @@
                 </div>
             </div>
 
-            <div class="flex justify-end space-x-4 mb-6">
+            <div class="flex flex-wrap justify-end mb-6 gap-4">
                 <a href="{{ route('app.report-cards.show', $reportCard) }}" 
                    class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-6 py-3 rounded-lg font-semibold transition">
                     Annuler

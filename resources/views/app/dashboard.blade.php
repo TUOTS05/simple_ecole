@@ -196,7 +196,7 @@
             <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
                 <span class="mr-2">📊</span> Évolution des paiements (6 mois)
             </h2>
-            <canvas id="paymentsChart" height="100"></canvas>
+            <div class="relative h-56 sm:h-64 lg:h-72"><canvas id="paymentsChart"></canvas></div>
         </div>
         
     </div>
@@ -354,7 +354,7 @@
         },
         options: {
             responsive: true,
-            maintainAspectRatio: true,
+            maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
                 y: {

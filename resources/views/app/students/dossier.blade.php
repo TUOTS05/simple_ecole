@@ -80,7 +80,7 @@
             </div>
             @endcan
 
-            <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                 <div class="bg-gray-50 p-4 rounded">
                     <p class="text-sm text-gray-600">Frais d'inscription</p>
                     <p class="text-lg font-semibold">
@@ -217,7 +217,7 @@
     <div class="bg-white rounded-lg shadow p-6">
         <h2 class="text-2xl font-bold text-gray-800 mb-6">Statistiques de présence</h2>
 
-        <div class="grid grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div class="bg-accent text-white p-4 rounded-lg text-center">
                 <p class="text-3xl font-bold">{{ $student->attendances->where('status', 'present')->count() }}</p>
                 <p class="text-sm">Présences</p>

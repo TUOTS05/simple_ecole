@@ -82,7 +82,7 @@
                             <input type="text" name="name" required value="{{ $category->name }}" class="md:col-span-2 px-3 py-2 border border-gray-300 rounded-lg">
                             <input type="text" name="description" maxlength="500" value="{{ $category->description }}" class="md:col-span-2 px-3 py-2 border border-gray-300 rounded-lg">
                             <input type="number" name="order" min="0" value="{{ $category->order }}" class="md:col-span-1 px-3 py-2 border border-gray-300 rounded-lg">
-                            <div class="md:col-span-6 flex gap-2">
+                            <div class="md:col-span-6 flex flex-wrap gap-2">
                                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold">Enregistrer</button>
                                 <button type="button" @click="editing = null" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold">Annuler</button>
                             </div>

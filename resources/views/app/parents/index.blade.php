@@ -31,7 +31,7 @@
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Nom, email ou téléphone du parent" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
             </div>
 
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <button type="submit" class="flex-1 bg-primary text-white px-4 py-2 text-sm font-semibold rounded-lg hover:bg-primary-dark transition flex items-center justify-center">
                     Filtrer
                 </button>

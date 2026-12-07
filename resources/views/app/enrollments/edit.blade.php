@@ -66,7 +66,7 @@
                     
                 </div>
                 
-                <div class="mt-8 flex space-x-4">
+                <div class="mt-8 flex flex-wrap gap-4">
                     <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-semibold transition">
                         Mettre à jour
                     </button>

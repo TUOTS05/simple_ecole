@@ -79,7 +79,7 @@
                     <h2 class="text-xl font-bold text-gray-800 flex items-center">
                         <span class="mr-2">✅</span> 3. Pointer les élèves ({{ $students->count() }})
                     </h2>
-                    <div class="flex space-x-2">
+                    <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="setAllStatus('present')" class="bg-green-100 hover:bg-green-200 text-green-700 px-4 py-2 rounded-lg text-sm font-semibold transition">✓ Tous Présents</button>
                         <button type="button" onclick="setAllStatus('absent')" class="bg-red-100 hover:bg-red-200 text-red-700 px-4 py-2 rounded-lg text-sm font-semibold transition">✗ Tous Absents</button>
                     </div>
@@ -121,7 +121,7 @@
                 </div>
             </div>
 
-            <div class="flex justify-end space-x-4 mt-6">
+            <div class="flex flex-wrap justify-end mt-6 gap-4">
                 <a href="{{ route('teacher.dashboard') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-3 rounded-lg font-semibold transition">Annuler</a>
                 <button type="submit" class="bg-gradient-to-r from-primary to-primary-dark text-white px-8 py-3 rounded-lg font-bold shadow-lg transition transform hover:scale-105">💾 Enregistrer l'appel</button>
             </div>

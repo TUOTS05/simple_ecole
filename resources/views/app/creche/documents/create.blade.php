@@ -39,7 +39,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Ou / et un PDF joint (5 Mo max.)</label>
-            <input type="file" name="file" accept="application/pdf" class="text-sm">
+            <input type="file" name="file" accept="application/pdf" class="text-sm w-full max-w-full">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -17,7 +17,7 @@
         </div>
     @endif
     
-    <div class="flex justify-between items-center mb-6">
+    <div class="flex flex-wrap justify-between items-center mb-6 gap-3">
         <div>
             <h1 class="text-3xl font-bold text-gray-800">Frais Scolaires</h1>
             <p class="text-gray-600 mt-1">Configurez les frais par niveau et année scolaire</p>
@@ -53,7 +53,7 @@
                 </select>
             </div>
             
-            <div class="flex items-end space-x-2">
+            <div class="flex flex-wrap items-end gap-2">
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 rounded-lg font-semibold transition">
                     Filtrer
                 </button>

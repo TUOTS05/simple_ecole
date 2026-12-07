@@ -33,31 +33,60 @@
         }
     </script>
     
+    <style>
+        /* Adaptation aux petits écrans, commune à tous les espaces */
+        .app-main img, .app-main video, .app-main iframe { max-width: 100%; }
+        .app-main input, .app-main select, .app-main textarea { max-width: 100%; }
+        .app-main .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+        @media (max-width: 639.98px) {
+            /* Évite le zoom automatique d'iOS sur les champs (police < 16 px) */
+            .app-main input:not([type=checkbox]):not([type=radio]), .app-main select, .app-main textarea { font-size: 16px; }
+        }
+    </style>
     @stack('styles')
     @include('components.numeric-guard-script')
 </head>
 <body class="bg-gray-50">
-    <div class="flex h-screen overflow-hidden">
+    <div class="flex h-screen overflow-hidden" style="height: 100vh; height: 100dvh;">
         
         
         <!-- SIDEBAR -->
         @include('components.sidebar')
         
         <!-- CONTENU PRINCIPAL -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
             @include('components.trial-banner')
             
             <!-- HEADER -->
             @include('components.header')
             
             <!-- ZONE DE CONTENU -->
-            <main class="flex-1 overflow-y-auto p-6">
+            <main class="app-main flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-6">
                 @yield('content')
             </main>
             
         </div>
     </div>
     
+    <script>
+        // Filet de sécurité : tout tableau qui n'est pas déjà dans un conteneur défilant est
+        // placé dans un bloc à défilement horizontal, pour qu'il ne déborde jamais de l'écran.
+        (function () {
+            function wrapTables(root) {
+                root.querySelectorAll('.app-main table').forEach(function (table) {
+                    for (var el = table.parentElement; el && !el.classList.contains('app-main'); el = el.parentElement) {
+                        var ox = getComputedStyle(el).overflowX;
+                        if (ox === 'auto' || ox === 'scroll') return;
+                    }
+                    var wrapper = document.createElement('div');
+                    wrapper.className = 'table-scroll';
+                    table.parentNode.insertBefore(wrapper, table);
+                    wrapper.appendChild(table);
+                });
+            }
+            document.addEventListener('DOMContentLoaded', function () { wrapTables(document); });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

@@ -77,7 +77,7 @@
                                 @csrf
                                 <label class="block text-sm font-medium text-gray-700 mb-1">Note interne (optionnel)</label>
                                 <textarea name="admin_notes" rows="3" class="w-full border-gray-300 rounded-lg mb-4" placeholder="Ex: Paiement reçu par virement..."></textarea>
-                                <div class="flex justify-end space-x-3">
+                                <div class="flex flex-wrap justify-end gap-3">
                                     <button type="button" onclick="document.getElementById('approve-modal-{{ $req->id }}').classList.add('hidden')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Annuler</button>
                                     <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-bold">Confirmer et Générer le Contrat</button>
                                 </div>

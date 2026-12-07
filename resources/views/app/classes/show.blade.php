@@ -125,7 +125,7 @@
         <!-- Actions -->
         <div class="bg-white rounded-lg shadow p-6 mt-6">
             <h2 class="text-xl font-bold text-gray-800 mb-4">Actions</h2>
-            <div class="flex space-x-4">
+            <div class="flex flex-wrap gap-4">
                 <a href="{{ route('app.classes.edit', $class) }}" 
                    class="bg-yellow-500 hover:bg-yellow-600 text-white px-6 py-3 rounded-lg font-semibold transition">
                     ✏️ Modifier

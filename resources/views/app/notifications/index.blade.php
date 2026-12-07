@@ -65,7 +65,7 @@
                 </select>
             </div>
 
-            <div class="flex items-end gap-2">
+            <div class="flex flex-wrap items-end gap-2">
                 <button type="submit" class="flex-1 bg-primary text-white px-4 py-2 rounded-md hover:bg-primary-dark">
                     Filtrer
                 </button>

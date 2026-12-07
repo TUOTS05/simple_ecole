@@ -37,7 +37,7 @@
                 </span>
             </div>
             
-            <div class="grid grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <p class="text-sm text-gray-600">Date d'inscription</p>
                     <p class="text-lg font-semibold">{{ $enrollment->enrollment_date->format('d/m/Y') }}</p>

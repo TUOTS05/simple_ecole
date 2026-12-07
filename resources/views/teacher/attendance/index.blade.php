@@ -78,7 +78,7 @@
             <label class="block text-sm font-medium text-gray-700 mb-2">Au</label>
             <input type="date" name="end_date" value="{{ $endDate }}" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary bg-white" />
         </div>
-        <div class="md:col-span-5 flex justify-end gap-3 mt-2">
+        <div class="md:col-span-5 flex flex-wrap justify-end gap-3 mt-2">
             <a href="{{ route('teacher.attendance.index') }}" class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition">Réinitialiser</a>
             <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-semibold transition shadow">🔍 Filtrer</button>
         </div>

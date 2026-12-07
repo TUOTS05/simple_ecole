@@ -7,7 +7,7 @@
     <div class="max-w-7xl mx-auto">
         
         <!-- En-tête avec bouton créer -->
-        <div class="flex justify-between items-center mb-6">
+        <div class="flex flex-wrap justify-between items-center mb-6 gap-3">
             <div>
                 <h2 class="text-2xl font-bold text-gray-800">Gestion des Plans</h2>
                 <p class="text-gray-600 mt-1">Configurez les offres d'abonnement disponibles pour les écoles</p>

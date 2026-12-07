@@ -79,7 +79,7 @@
 
                     <div class="mb-6">
                         <label class="block text-sm font-medium text-gray-700 mb-1">Genre</label>
-                        <div class="flex gap-4">
+                        <div class="flex flex-wrap gap-4">
                             <label class="flex items-center">
                                 <input type="radio" name="gender" value="M" {{ old('gender', $user->gender) == 'M' ? 'checked' : '' }} required class="w-4 h-4 text-primary focus:ring-primary">
                                 <span class="ml-2 text-sm text-gray-700">Masculin</span>

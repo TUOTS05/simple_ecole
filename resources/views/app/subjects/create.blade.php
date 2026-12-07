@@ -49,6 +49,7 @@
                 <!-- Matières -->
                 <div id="subjects-container" class="hidden">
                     <h3 class="text-lg font-bold text-gray-800 mb-4">Matières à configurer</h3>
+                    <div class="overflow-x-auto"><div class="min-w-[640px]">
                     <div class="grid grid-cols-12 gap-4 mb-2 font-semibold text-sm text-gray-700">
                         <div class="col-span-4">Matière</div>
                         <div class="col-span-3">Domaine <span class="font-normal text-gray-500">(facultatif)</span></div>
@@ -63,6 +64,7 @@
                     <div id="subjects-list" class="space-y-3">
                         <!-- Les matières seront ajoutées dynamiquement -->
                     </div>
+                    </div></div>
                     <button type="button" onclick="addSubject()" class="mt-4 bg-secondary hover:bg-yellow-400 text-gray-800 px-4 py-2 rounded-lg font-semibold transition">
                         + Ajouter une matière
                     </button>
@@ -70,7 +72,7 @@
 
             </div>
 
-            <div class="mt-8 flex space-x-4">
+            <div class="mt-8 flex flex-wrap gap-4">
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg font-semibold transition">
                     Enregistrer les matières
                 </button>

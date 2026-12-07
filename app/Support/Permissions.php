@@ -153,7 +153,11 @@ class Permissions
 
     public static function roleLabel(?string $role): string
     {
-        return self::ROLES[$role] ?? ($role === 'school_admin' ? 'Directeur' : (string) $role);
+        return self::ROLES[$role] ?? match ($role) {
+            'school_admin' => 'Directeur',
+            'parent' => 'Parent',
+            default => (string) $role,
+        };
     }
 
     /** Ne garde que des droits connus et attribuables, dans l'ordre du catalogue. */

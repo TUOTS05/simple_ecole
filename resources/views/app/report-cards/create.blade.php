@@ -153,7 +153,7 @@
             </div>
         </div>
 
-        <div class="flex justify-end space-x-4 mb-6">
+        <div class="flex flex-wrap justify-end mb-6 gap-4">
             <button type="button" onclick="fillAllScores(0)" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold transition">
                 Mettre à 0
             </button>

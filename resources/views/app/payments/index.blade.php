@@ -86,7 +86,7 @@
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
             </div>
             
-            <div class="flex items-end space-x-2 md:col-span-4">
+            <div class="flex flex-wrap items-end md:col-span-4 gap-2">
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 rounded-lg font-semibold transition">
                     Filtrer
                 </button>
@@ -161,7 +161,7 @@
             </div>
             
             <!-- Notez le md:col-span-6 pour s'aligner avec les 6 colonnes -->
-            <div class="flex items-end space-x-2 md:col-span-6">
+            <div class="flex flex-wrap items-end md:col-span-6 gap-2">
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 rounded-lg font-semibold transition">
                     Filtrer
                 </button>

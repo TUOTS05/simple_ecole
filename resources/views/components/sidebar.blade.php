@@ -1,9 +1,23 @@
-<!-- Sidebar -->
+<!-- Sidebar : tiroir coulissant sur téléphone et tablette (< 1024 px), barre fixe réductible au-delà -->
+<div class="contents"
+    x-data="{
+        pinned: localStorage.getItem('sidebarOpen') !== 'false',
+        mobile: window.innerWidth < 1024,
+        mobileOpen: false,
+        get sidebarOpen() { return this.mobile || this.pinned },
+        set sidebarOpen(value) { if (! this.mobile) this.pinned = value },
+    }"
+    x-init="$watch('pinned', val => localStorage.setItem('sidebarOpen', val)); $watch('mobileOpen', val => document.body.classList.toggle('overflow-hidden', val))"
+    @resize.window.debounce.100ms="mobile = window.innerWidth < 1024; if (! mobile) mobileOpen = false"
+    @toggle-sidebar.window="mobileOpen = ! mobileOpen"
+    @keydown.escape.window="mobileOpen = false">
+
+<div x-show="mobileOpen" x-transition.opacity @click="mobileOpen = false" class="fixed inset-0 z-30 bg-black/40 lg:hidden" style="display: none" aria-hidden="true"></div>
+
 <aside
-    x-data="{ sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false' }"
-    x-init="$watch('sidebarOpen', val => localStorage.setItem('sidebarOpen', val))"
-    :class="sidebarOpen ? 'w-64' : 'w-20'"
-    class="bg-white shadow-lg flex flex-col h-screen sticky top-0 transition-all duration-300 ease-in-out overflow-hidden">
+    :class="[sidebarOpen ? 'w-64' : 'w-20', mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0']"
+    x-cloak
+    class="app-sidebar bg-white shadow-lg flex flex-col fixed inset-y-0 left-0 z-40 lg:sticky lg:top-0 lg:z-auto lg:h-screen flex-shrink-0 transition-all duration-300 ease-in-out overflow-hidden">
 
     <!-- Logo & Bouton de réduction -->
     <div class="h-16 flex items-center justify-between px-4 border-b border-gray-200 flex-shrink-0">
@@ -24,8 +38,11 @@
             Simple Ecole
         </h1>
         @endif
-        <button @click="sidebarOpen = !sidebarOpen" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 focus:outline-none transition-colors" title="Réduire/Agrandir le menu">
-            <svg x-show="sidebarOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <button @click="mobile ? mobileOpen = false : pinned = ! pinned" class="p-2 rounded-lg hover:bg-gray-100 text-gray-600 focus:outline-none transition-colors" :title="mobile ? 'Fermer le menu' : 'Réduire/Agrandir le menu'">
+            <svg x-show="mobile" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+            <svg x-show="sidebarOpen && ! mobile" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
             </svg>
             <svg x-show="!sidebarOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -214,8 +231,12 @@
         </form>
     </div>
 </aside>
+</div>
 
 <style>
+    /* Avant le démarrage d'Alpine : menu caché sur petit écran, largeur pleine sur grand écran */
+    .app-sidebar[x-cloak] { width: 16rem; }
+    @media (max-width: 1023.98px) { .app-sidebar[x-cloak] { transform: translateX(-100%); } }
     .custom-scrollbar::-webkit-scrollbar {
         width: 4px;
     }

@@ -101,7 +101,7 @@ $typeLabels = ['in' => 'Entrée', 'out' => 'Sortie', 'sale' => 'Vente', 'return'
                                 <option value="active" {{ $item->status === 'active' ? 'selected' : '' }}>Actif</option>
                                 <option value="inactive" {{ $item->status === 'inactive' ? 'selected' : '' }}>Inactif</option>
                             </select>
-                            <div class="md:col-span-6 flex gap-2">
+                            <div class="md:col-span-6 flex flex-wrap gap-2">
                                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-lg text-sm font-semibold">Enregistrer</button>
                                 <button type="button" @click="editing = null" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold">Annuler</button>
                             </div>

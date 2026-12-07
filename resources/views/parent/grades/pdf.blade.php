@@ -24,7 +24,7 @@
 <body class="bg-gray-100 p-4 md:p-8">
     
     <!-- Bouton retour et impression (caché à l'impression) -->
-    <div class="max-w-3xl mx-auto mb-4 flex justify-between items-center no-print">
+    <div class="max-w-3xl mx-auto mb-4 flex flex-wrap justify-between items-center no-print gap-3">
         <a href="{{ route('parent.grades.index', $student->id) }}" class="flex items-center text-blue-600 hover:text-blue-800 font-medium bg-white px-4 py-2 rounded-lg shadow-sm border border-gray-200 hover:bg-gray-50 transition">
             <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
             Retour à la liste

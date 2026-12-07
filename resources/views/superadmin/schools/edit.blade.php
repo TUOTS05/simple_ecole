@@ -178,7 +178,7 @@
                 </div>
                 
                 <!-- Boutons d'action -->
-                <div class="mt-8 pt-6 border-t border-gray-200 flex justify-end space-x-4">
+                <div class="mt-8 pt-6 border-t border-gray-200 flex flex-wrap justify-end gap-4">
                     <a href="{{ route('superadmin.schools.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-3 rounded-lg font-semibold transition">
                         Annuler
                     </a>
