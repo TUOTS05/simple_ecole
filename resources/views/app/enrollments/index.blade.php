@@ -17,7 +17,7 @@
         </div>
     @endif
     
-       <div class="flex justify-between items-center mb-6">
+       <div class="flex flex-wrap justify-between items-center mb-6 gap-3">
         <div>
             <h1 class="text-3xl font-bold text-gray-800">Inscriptions</h1>
             <p class="text-gray-600 mt-1">Gérez les inscriptions et réservations des élèves</p>
@@ -86,7 +86,20 @@
                 </select>
             </div>
             
-            <div class="flex items-end space-x-2 md:col-span-4">
+            {{-- Période : inscriptions faites entre deux dates (bornes incluses) --}}
+            <div>
+                <label for="date_from" class="block text-sm font-medium text-gray-700 mb-2">Inscrits du</label>
+                <input type="date" name="date_from" id="date_from" value="{{ request('date_from') }}"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+            </div>
+
+            <div>
+                <label for="date_to" class="block text-sm font-medium text-gray-700 mb-2">au</label>
+                <input type="date" name="date_to" id="date_to" value="{{ request('date_to') }}"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+            </div>
+
+            <div class="flex flex-wrap items-end md:col-span-2 gap-2">
                 <button type="submit" class="bg-primary hover:bg-primary-dark text-white px-6 py-2 rounded-lg font-semibold transition">
                     Filtrer
                 </button>
@@ -94,9 +107,29 @@
                     Réinitialiser
                 </a>
             </div>
-            
+
+            @error('date_to')
+                <p class="md:col-span-4 text-sm font-semibold text-red-600">{{ $message }}</p>
+            @enderror
+            @error('date_from')
+                <p class="md:col-span-4 text-sm font-semibold text-red-600">{{ $message }}</p>
+            @enderror
+
         </form>
     </div>
+
+    @if(request()->filled('date_from') || request()->filled('date_to'))
+        @php
+            $fmtDate = fn ($d) => \Carbon\Carbon::parse($d)->format('d/m/Y');
+            $periodLabel = request()->filled('date_from') && request()->filled('date_to')
+                ? 'du '.$fmtDate(request('date_from')).' au '.$fmtDate(request('date_to'))
+                : (request()->filled('date_from') ? 'à partir du '.$fmtDate(request('date_from')) : "jusqu'au ".$fmtDate(request('date_to')));
+        @endphp
+        <div class="bg-blue-50 border-l-4 border-blue-500 text-blue-900 px-4 py-3 rounded mb-6">
+            <strong>{{ $enrollments->total() }}</strong> inscription{{ $enrollments->total() > 1 ? 's' : '' }} {{ $periodLabel }}.
+            L'export reprend cette période.
+        </div>
+    @endif
     <!-- Tableau -->
     <div class="bg-white rounded-lg shadow overflow-hidden">
         <table class="w-full">
@@ -138,7 +171,12 @@
                         </td>
                         
                         <!-- Année & Classe -->
-                        <td class="py-3 px-4 text-sm text-gray-700">{{ $enrollment->schoolYear->name }}</td>
+                        <td class="py-3 px-4 text-sm text-gray-700">
+                            {{ $enrollment->schoolYear->name }}
+                            @if($enrollment->enrollment_date)
+                                <div class="text-xs text-gray-500 whitespace-nowrap">le {{ $enrollment->enrollment_date->format('d/m/Y') }}</div>
+                            @endif
+                        </td>
                         <td class="py-3 px-4 text-sm font-medium text-gray-900">
                             {{ $enrollment->schoolClass->name ?? '—' }}
                         </td>

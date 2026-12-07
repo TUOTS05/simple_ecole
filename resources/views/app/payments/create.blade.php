@@ -102,10 +102,12 @@
                     <!-- Date de paiement -->
                     <div>
                         <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
-                            <span class="mr-2">📆</span> Date de paiement *
+                            <span class="mr-2">📆</span> Date de paiement
                         </label>
-                        <input type="date" name="payment_date" value="{{ old('payment_date', date('Y-m-d')) }}" required
-                               class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
+                        {{-- Verrouillée sur le jour : le paiement entre dans la caisse du jour --}}
+                        <input type="text" value="{{ now()->format('d/m/Y') }}" readonly tabindex="-1"
+                               class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100 text-gray-700 font-semibold cursor-not-allowed">
+                        <p class="text-xs text-gray-500 mt-1">Un paiement est toujours daté du jour de son encaissement (caisse du jour).</p>
                     </div>
 
                     <!-- Méthode de paiement -->
@@ -456,7 +458,6 @@
         if (!amount || amount <= 0) return stop('Le montant doit être supérieur à 0.');
         if (amount > selectedTotal()) return stop('Le montant dépasse le reste dû des échéances cochées. Cochez les échéances suivantes pour un paiement par avance.');
         if (!document.querySelector('select[name="payment_method"]').value) return stop('Veuillez sélectionner une méthode de paiement.');
-        if (!document.querySelector('input[name="payment_date"]').value) return stop('Veuillez sélectionner une date de paiement.');
 
         return true;
     });

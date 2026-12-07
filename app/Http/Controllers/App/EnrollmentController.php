@@ -24,11 +24,20 @@ use Illuminate\Validation\Rule;
 
 class EnrollmentController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Inscriptions de l'école filtrées (année, statut, classe, nom, période) : même requête pour
+     * la liste et pour l'export, afin que l'export corresponde toujours à ce qui est affiché.
+     */
+    private function filteredQuery(Request $request)
     {
-        $schoolId = session('current_school_id');
+        $request->validate([
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+        ], [
+            'date_to.after_or_equal' => 'La fin de la période doit être postérieure ou égale à son début.',
+        ]);
 
-        $query = Enrollment::where('school_id', $schoolId)
+        $query = Enrollment::where('school_id', session('current_school_id'))
             ->with(['student', 'schoolYear', 'schoolClass', 'studentInstallments']);
 
         if ($request->filled('school_year_id')) {
@@ -39,9 +48,17 @@ class EnrollmentController extends Controller
             $query->where('status', $request->status);
         }
 
-        // ✅ AJOUT DU FILTRE PAR CLASSE
         if ($request->filled('class_id')) {
             $query->where('school_class_id', $request->class_id);
+        }
+
+        // Période : inscriptions faites entre deux dates (bornes incluses, l'une ou l'autre suffit)
+        if ($request->filled('date_from')) {
+            $query->whereDate('enrollment_date', '>=', $request->date_from);
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('enrollment_date', '<=', $request->date_to);
         }
 
         if ($request->filled('search')) {
@@ -52,7 +69,14 @@ class EnrollmentController extends Controller
             });
         }
 
-        $enrollments = $query->orderBy('enrollment_date', 'desc')->paginate(15);
+        return $query->orderBy('enrollment_date', 'desc');
+    }
+
+    public function index(Request $request)
+    {
+        $schoolId = session('current_school_id');
+
+        $enrollments = $this->filteredQuery($request)->paginate(15);
         $enrollments->appends($request->query());
 
         $schoolYears = SchoolYear::where('school_id', $schoolId)->orderBy('start_date', 'desc')->get();
@@ -386,33 +410,7 @@ class EnrollmentController extends Controller
      */
     public function export(Request $request)
     {
-        $schoolId = session('current_school_id');
-
-        $query = Enrollment::where('school_id', $schoolId)
-            ->with(['student', 'schoolYear', 'schoolClass', 'studentInstallments']);
-
-        if ($request->filled('school_year_id')) {
-            $query->where('school_year_id', $request->school_year_id);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        // ✅ FILTRE PAR CLASSE
-        if ($request->filled('class_id')) {
-            $query->where('school_class_id', $request->class_id);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->whereHas('student', function ($q) use ($search) {
-                $q->where('first_name', 'like', '%'.$search.'%')
-                    ->orWhere('last_name', 'like', '%'.$search.'%');
-            });
-        }
-
-        $enrollments = $query->orderBy('enrollment_date', 'desc')->get();
+        $enrollments = $this->filteredQuery($request)->get();
 
         $filename = 'export_inscriptions_'.date('Y-m-d_His').'.csv';
 

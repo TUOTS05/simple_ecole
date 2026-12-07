@@ -229,7 +229,6 @@ class PaymentController extends Controller
             'installment_ids' => 'required|array|min:1',
             'installment_ids.*' => 'integer|distinct',
             'amount' => 'required|numeric|min:1',
-            'payment_date' => 'required|date',
             'payment_method' => 'required|string|in:'.implode(',', array_keys(CashSession::METHODS)),
             'reference' => 'nullable|string',
             'notes' => 'nullable|string',
@@ -294,7 +293,9 @@ class PaymentController extends Controller
                         'enrollment_id' => $installment->enrollment_id,
                         'student_installment_id' => $installment->id,
                         'amount' => $paid,
-                        'payment_date' => $validated['payment_date'],
+                        // Caisse par journée : un paiement est toujours daté du jour de son
+                        // encaissement, la date n'est plus saisie (une date envoyée est ignorée).
+                        'payment_date' => today()->toDateString(),
                         'payment_method' => $validated['payment_method'],
                         // Le type découle de l'échéance, il n'est plus fourni par le formulaire.
                         'payment_type' => $installment->type === 'registration' ? 'registration' : 'tuition',

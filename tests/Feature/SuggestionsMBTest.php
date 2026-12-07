@@ -343,7 +343,7 @@ class SuggestionsMBTest extends TestCase
         $yesterday = $this->openCash($this->admin);
         $pay = fn () => $this->actingAs($this->admin)->post(route('app.payments.store'), [
             'student_id' => $student->id, 'installment_ids' => [$installment->id],
-            'amount' => 500, 'payment_date' => now()->toDateString(), 'payment_method' => 'cash',
+            'amount' => 500, 'payment_date' => '2026-12-01', 'payment_method' => 'cash',
         ]);
 
         // Le lendemain : la caisse de la veille, restée ouverte, n'encaisse plus rien
@@ -363,6 +363,8 @@ class SuggestionsMBTest extends TestCase
         $this->assertNotSame($yesterday->id, $today->id);
         $pay()->assertSessionHas('payment_success');
         $this->assertSame($today->id, Payment::firstOrFail()->cash_session_id);
+        // Date verrouillée sur le jour : la date envoyée (antidatée) est ignorée
+        $this->assertSame('2026-12-06', Payment::firstOrFail()->payment_date->toDateString());
 
         // Une seule caisse par jour : après clôture, on rouvre celle du jour au lieu d'en créer une autre
         $this->actingAs($this->admin)->post(route('app.cash.close', $today), ['counted_cash' => 2500]);
@@ -373,6 +375,36 @@ class SuggestionsMBTest extends TestCase
         $this->assertEquals(2000, $today->fresh()->opening_float);
         $this->assertNull($today->fresh()->counted_cash);
         $this->assertTrue(ActivityLog::where('action', 'cash.reopened')->exists());
+    }
+
+    // ── Inscriptions par période ─────────────────────────────────────────────
+
+    public function test_enrollments_can_be_listed_and_exported_for_a_period(): void
+    {
+        [, $september] = $this->enrolledStudent('Ali');
+        [, $november] = $this->enrolledStudent('Binta');
+        [, $december] = $this->enrolledStudent('Chantal');
+        $november->update(['enrollment_date' => '2026-11-15']);
+        $december->update(['enrollment_date' => '2026-12-03']);
+
+        // Bornes incluses
+        $response = $this->actingAs($this->admin)->get(route('app.enrollments.index', ['date_from' => '2026-11-15', 'date_to' => '2026-12-03']))->assertOk();
+        $this->assertEqualsCanonicalizing([$november->id, $december->id], $response->viewData('enrollments')->pluck('id')->all());
+        $response->assertSee('inscriptions du 15/11/2026 au 03/12/2026');
+
+        // Une seule borne suffit
+        $response = $this->actingAs($this->admin)->get(route('app.enrollments.index', ['date_to' => '2026-10-31']))->assertOk();
+        $this->assertSame([$september->id], $response->viewData('enrollments')->pluck('id')->all());
+
+        // L'export reprend la période
+        $csv = $this->actingAs($this->admin)->get(route('app.enrollments.export', ['date_from' => '2026-12-01']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Chantal', $csv);
+        $this->assertStringNotContainsString('Binta', $csv);
+        $this->assertStringNotContainsString('Ali', $csv);
+
+        // Période incohérente
+        $this->actingAs($this->admin)->get(route('app.enrollments.index', ['date_from' => '2026-12-03', 'date_to' => '2026-11-01']))
+            ->assertSessionHasErrors('date_to');
     }
 
     public function test_secretary_cannot_open_the_cash_register_nor_sees_pay_links(): void
