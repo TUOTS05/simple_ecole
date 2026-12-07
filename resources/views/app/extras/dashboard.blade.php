@@ -104,7 +104,11 @@
                 tension: 0.3,
             }],
         },
-        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } },
+        options: { responsive: true, maintainAspectRatio: false, scales: {
+            // Libellés des mois toujours à l'horizontale ; sur téléphone, l'année est retirée pour qu'ils tiennent
+            x: { ticks: { maxRotation: 0, autoSkip: true, callback: function (value) { const label = this.getLabelForValue(value); return window.innerWidth < 640 ? String(label).replace(/\s*\d{4}$/, '') : label; } } },
+            y: { beginAtZero: true },
+        } },
     });
 
     @if($byExtra->isNotEmpty())

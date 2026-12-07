@@ -54,7 +54,7 @@
     <!-- KPIs PRINCIPAUX -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
     
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-8">
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6 mb-8">
         
         <!-- Total Élèves -->
         <div class="kpi-card bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-primary">
@@ -359,6 +359,8 @@
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
+                // Libellés des mois toujours à l'horizontale ; sur téléphone, l'année est retirée pour qu'ils tiennent
+                x: { ticks: { maxRotation: 0, autoSkip: true, callback: function (value) { const label = this.getLabelForValue(value); return window.innerWidth < 640 ? String(label).replace(/\s*\d{4}$/, '') : label; } } },
                 y: {
                     beginAtZero: true,
                     ticks: { callback: function(value) { return (value / 1000) + 'K'; } }

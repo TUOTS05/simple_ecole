@@ -9,7 +9,7 @@
     {{-- ═══════════════════════════════════════════════════════════════ --}}
     {{-- SECTION 1 : CARTES DE STATISTIQUES PRINCIPALES --}}
     {{-- ═══════════════════════════════════════════════════════════════ --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-6">
         
         {{-- Total Écoles --}}
         <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-blue-500">
