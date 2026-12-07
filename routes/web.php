@@ -125,10 +125,6 @@ Route::middleware(['auth', 'school.active', 'role:school_admin,teacher,accountan
     // Les accès sont accordés par DROITS (App\Support\Permissions, middleware "permission") et
     // non plus par rôle : chaque rôle a des droits par défaut que le directeur peut ajuster.
     Route::middleware('permission:enrollments.manage,payments.manage')->group(function () {
-        // Route AJAX pour récupérer les élèves par classe (utilisée par le formulaire de paiement)
-        Route::get('/students/by-class', [PaymentController::class, 'getStudentsByClass'])
-            ->name('students.by-class');
-
         // Échéances (créées/supprimées depuis les écrans d'inscription et de paiement)
         Route::resource('/installments', StudentInstallmentController::class)
             ->only(['store', 'destroy'])

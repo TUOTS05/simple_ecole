@@ -128,8 +128,7 @@ class CrossSchoolIsolationTest extends TestCase
 
         $response = $this->actingAs($accountantA)->post(route('app.payments.store'), [
             'student_id' => $victim['student']->id,
-            'enrollment_id' => $victim['enrollment']->id,
-            'student_installment_id' => $victim['installment']->id,
+            'installment_ids' => [$victim['installment']->id],
             'amount' => 10000,
             'payment_date' => now()->toDateString(),
             'payment_method' => 'cash',
@@ -155,8 +154,7 @@ class CrossSchoolIsolationTest extends TestCase
 
         $response = $this->actingAs($accountantA)->post(route('app.payments.store'), [
             'student_id' => $ctx['student']->id,
-            'enrollment_id' => $ctx['enrollment']->id,
-            'student_installment_id' => $ctx['installment']->id,
+            'installment_ids' => [$ctx['installment']->id],
             'amount' => 10000,
             'payment_date' => now()->toDateString(),
             'payment_method' => 'cash',

@@ -9,13 +9,14 @@ use App\Models\Payment;
 use App\Models\SchoolClass;
 use App\Models\SchoolYear;
 use App\Models\Student;
-use App\Models\StudentInstallment; // AJOUTÉ
+use App\Models\StudentInstallment;
+use App\Services\PaymentReceiptService;
 use App\Services\StudentCardService;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon; // AJOUTÉ
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
@@ -69,54 +70,27 @@ class PaymentController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Formulaire d'encaissement : l'élève est retrouvé par son matricule, lui seul est affiché
+     * avec toutes ses échéances impayées, années antérieures comprises.
      */
     public function create(Request $request)
     {
-        $schoolId = session('current_school_id');
-        $school = session('current_school');
+        $schoolId = (int) session('current_school_id');
 
-        // 1. Charger TOUTES les années et TOUTES les classes sans condition
-        $schoolYears = SchoolYear::where('school_id', $schoolId)->orderBy('start_date', 'desc')->get();
-        $classes = SchoolClass::where('school_id', $schoolId)->orderBy('name')->get(); // C'est cette ligne qui est cruciale
-
-        // 2. Définir les cycles
-        $cycles = [];
-        if ($school && $school->isCreche()) {
-            $cycles['creche'] = 'Crèche';
-        }
-        if ($school && $school->isMaternelle()) {
-            $cycles['maternelle'] = 'Maternelle';
-        }
-        if ($school && $school->isPrimaire()) {
-            $cycles['primaire'] = 'Primaire';
-        }
-
-        $selectedYearId = $request->get('school_year_id');
-        $selectedCycle = $request->get('cycle');
-        $selectedClassId = $request->get('class_id');
-        $selectedStudentId = $request->get('student_id');
-        $selectedPaymentType = $request->get('payment_type');
-
-        // Arrivée depuis un bouton « Payer » (dossier élève, inscriptions, tableau de bord) : on
-        // retrouve l'inscription visée pour pré-remplir année, cycle, classe et élève. Les liens
-        // passaient enrollment_id sans que cette page le lise : le formulaire s'ouvrait vide.
+        // Arrivée depuis un bouton « Payer » (dossier élève, inscriptions, tableau de bord) :
+        // l'élève visé est chargé d'office, sans ressaisir son matricule.
         $enrollment = $this->resolvePrefillEnrollment(
             $schoolId, $request->integer('enrollment_id'), $request->integer('student_id'), $request->integer('school_year_id')
         );
-        if ($enrollment) {
-            $selectedYearId = $enrollment->school_year_id;
-            $selectedClassId = $enrollment->school_class_id;
-            $selectedCycle = $enrollment->schoolClass?->cycle;
-            $selectedStudentId = $enrollment->student_id;
-        }
 
-        $cashOpen = CashSession::openFor((int) $schoolId) !== null;
+        $selectedStudentId = $enrollment?->student_id;
+        // Inscription précise demandée (« Payer » d'une inscription) : ses échéances sont cochées d'abord.
+        $selectedEnrollmentId = $request->integer('enrollment_id') ? $enrollment?->id : null;
+        $selectedPaymentType = $request->get('payment_type');
+        $cashBlocked = CashSession::blockedReason($schoolId);
 
         return view('app.payments.create', compact(
-            'schoolYears', 'cycles', 'classes',
-            'selectedYearId', 'selectedCycle', 'selectedClassId',
-            'selectedStudentId', 'selectedPaymentType', 'cashOpen'
+            'selectedStudentId', 'selectedEnrollmentId', 'selectedPaymentType', 'cashBlocked'
         ));
     }
 
@@ -144,194 +118,250 @@ class PaymentController extends Controller
     }
 
     /**
-     * Recherche d'un élève par matricule depuis le formulaire de paiement : renvoie de quoi
-     * positionner année, cycle et classe ; les échéances sont ensuite rechargées avec la classe.
+     * Recherche d'un élève par matricule depuis le formulaire de paiement (ou par identifiant
+     * quand on arrive d'un bouton « Payer ») : renvoie sa fiche et toutes ses échéances impayées,
+     * toutes années confondues, de la plus ancienne à la plus lointaine.
      */
     public function lookupByMatricule(Request $request)
     {
-        $schoolId = session('current_school_id');
+        $schoolId = (int) session('current_school_id');
         $matricule = trim((string) $request->query('matricule', ''));
+        $studentId = $request->integer('student_id');
 
-        if ($matricule === '') {
+        if ($matricule === '' && ! $studentId) {
             return response()->json(['message' => 'Saisissez un matricule.'], 422);
         }
 
-        $student = Student::where('school_id', $schoolId)->where('matricule', $matricule)->first();
+        $student = Student::where('school_id', $schoolId)
+            ->when($studentId, fn ($q) => $q->whereKey($studentId), fn ($q) => $q->where('matricule', $matricule))
+            ->first();
         if (! $student) {
-            return response()->json(['message' => "Aucun élève ne porte le matricule « {$matricule} »."], 404);
+            return response()->json(['message' => $studentId ? 'Élève introuvable.' : "Aucun élève ne porte le matricule « {$matricule} »."], 404);
         }
 
-        $enrollment = $this->resolvePrefillEnrollment($schoolId, 0, $student->id, $request->integer('year_id'));
-        if (! $enrollment) {
-            return response()->json(['message' => trim($student->last_name.' '.$student->first_name).' n\'a aucune inscription.'], 404);
+        $name = trim($student->last_name.' '.$student->first_name);
+
+        $enrollments = Enrollment::where('school_id', $schoolId)->where('student_id', $student->id)
+            ->with(['schoolYear', 'schoolClass'])->get()
+            ->sortByDesc(fn ($e) => $e->schoolYear?->start_date)->values();
+        if ($enrollments->isEmpty()) {
+            return response()->json(['message' => $name.' n\'a aucune inscription.'], 404);
         }
+
+        // Inscription de référence : celle de l'année active, sinon la plus récente.
+        $current = $enrollments->first(fn ($e) => (bool) $e->schoolYear?->is_active) ?? $enrollments->first();
+
+        // Échéancier jamais généré pour l'année en cours : on le crée à la volée. On ne le fait pas
+        // pour les années passées, pour ne pas faire apparaître d'arriérés qui n'ont jamais existé.
+        if ($current->schoolYear?->is_active && $current->schoolClass && $current->schoolClass->total_tuition > 0
+            && ! StudentInstallment::where('enrollment_id', $current->id)->exists()) {
+            StudentInstallment::generateScheduleFor($current, $current->schoolClass, $current->enrollment_date);
+        }
+
+        $today = today();
+        $byId = $enrollments->keyBy('id');
+        $currentStart = $current->schoolYear?->start_date;
+
+        $installments = StudentInstallment::whereIn('enrollment_id', $enrollments->pluck('id'))
+            ->where('status', '!=', 'paid')
+            ->orderBy('due_date')->orderBy('id')
+            ->get()
+            ->filter(fn ($inst) => (float) $inst->amount > (float) $inst->paid_amount)
+            ->map(function ($inst) use ($byId, $today, $current, $currentStart) {
+                $enrollment = $byId[$inst->enrollment_id];
+                $yearStart = $enrollment->schoolYear?->start_date;
+
+                return [
+                    'id' => $inst->id,
+                    'enrollment_id' => $enrollment->id,
+                    'year' => $enrollment->schoolYear?->name,
+                    'class' => $enrollment->schoolClass?->name,
+                    'description' => $inst->description,
+                    'type' => $inst->type,
+                    'due_date' => $inst->due_date?->format('d/m/Y'),
+                    'amount' => (float) $inst->amount,
+                    'paid_amount' => (float) $inst->paid_amount,
+                    'remaining' => (float) $inst->amount - (float) $inst->paid_amount,
+                    // Arriéré d'une année antérieure / échéance déjà exigible / échéance à venir (avance)
+                    'prior_year' => $enrollment->id !== $current->id && $yearStart && $currentStart && $yearStart < $currentStart,
+                    'due' => ! $inst->due_date || $inst->due_date->lte($today),
+                ];
+            })->values();
 
         return response()->json([
-            'student_id' => $student->id,
-            'name' => trim($student->last_name.' '.$student->first_name),
-            'school_year_id' => $enrollment->school_year_id,
-            'class_id' => $enrollment->school_class_id,
-            'cycle' => $enrollment->schoolClass?->cycle,
+            'student' => [
+                'id' => $student->id,
+                'matricule' => $student->matricule,
+                'name' => $name,
+                'gender' => $student->gender,
+                'birth_date' => $student->birth_date?->format('d/m/Y'),
+                'status' => $student->status,
+                'photo_url' => $student->photo && $request->user()->can('viewPhoto', $student) ? route('app.students.photo', $student) : null,
+                'class' => $current->schoolClass?->name,
+                'year' => $current->schoolYear?->name,
+                'father_name' => $student->father_name,
+                'father_phone' => $student->father_phone,
+                'mother_name' => $student->mother_name,
+                'mother_phone' => $student->mother_phone,
+                'guardian_name' => $student->guardian_name,
+                'guardian_phone' => $student->guardian_phone,
+                'address' => $student->current_address,
+            ],
+            'installments' => $installments,
+            'totals' => [
+                'remaining' => $installments->sum('remaining'),
+                'due' => $installments->where('due', true)->sum('remaining'),
+                'prior_years' => $installments->where('prior_year', true)->sum('remaining'),
+            ],
         ]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Encaisse un versement réparti sur les échéances cochées, de la plus ancienne à la plus
+     * lointaine. Le montant peut solder une échéance, n'en couvrir qu'une partie (paiement
+     * partiel) ou déborder sur les échéances à venir (paiement par avance, partiel ou total).
+     * Une ligne de paiement est créée par échéance touchée, toutes sur le même reçu.
      */
     public function store(Request $request)
     {
-        // 1. Validation des données du formulaire
-        $validatedData = $request->validate([
-            'student_id' => 'required|exists:students,id',
-            'enrollment_id' => 'required|exists:enrollments,id',
-            'student_installment_id' => 'required|exists:student_installments,id',
+        $validated = $request->validate([
+            'student_id' => 'required|integer',
+            'installment_ids' => 'required|array|min:1',
+            'installment_ids.*' => 'integer|distinct',
             'amount' => 'required|numeric|min:1',
             'payment_date' => 'required|date',
-            'payment_method' => 'required|string',
-            'payment_type' => 'required|string|in:registration,tuition',
+            'payment_method' => 'required|string|in:'.implode(',', array_keys(CashSession::METHODS)),
             'reference' => 'nullable|string',
             'notes' => 'nullable|string',
+        ], [
+            'student_id.required' => 'Recherchez d\'abord l\'élève par son matricule.',
+            'installment_ids.required' => 'Cochez au moins une échéance à régler.',
         ]);
 
-        // 2. Récupération des modèles liés, cloisonnée à l'école courante (StudentPolicy,
-        // EnrollmentPolicy, StudentInstallmentPolicy) pour empêcher qu'un utilisateur
-        // soumette les IDs d'un élève/échéance d'une autre école.
-        $student = Student::findOrFail($validatedData['student_id']);
-        $enrollment = Enrollment::findOrFail($validatedData['enrollment_id']);
-        $installment = StudentInstallment::findOrFail($validatedData['student_installment_id']);
-
+        // Cloisonnement à l'école courante (StudentPolicy) : un utilisateur ne peut pas soumettre
+        // l'identifiant d'un élève d'une autre école ; les échéances doivent être celles de l'élève.
+        $student = Student::findOrFail($validated['student_id']);
         abort_unless($request->user()->can('view', $student), 404);
-        abort_unless($request->user()->can('view', $enrollment), 404);
-        abort_unless($request->user()->can('view', $installment), 404);
+        $school = $student->school;
 
-        // Caisse commune : aucun encaissement sans caisse ouverte ; le paiement y est rattaché.
-        $cashSession = CashSession::openFor((int) $enrollment->school_id);
+        // Caisse par journée : aucun encaissement sans caisse du jour ouverte ; le paiement y est rattaché.
+        $cashSession = CashSession::openFor((int) $student->school_id);
         if (! $cashSession) {
-            return back()->withErrors([
-                'cash' => "La caisse est fermée. Elle doit être ouverte (menu Scolarité & Finances › Caisse) avant d'enregistrer un paiement.",
-            ])->withInput();
+            return back()->withErrors(['cash' => CashSession::blockedReason((int) $student->school_id)])->withInput();
         }
 
-        // Récupération de l'école et de l'utilisateur (Nettoyé des doublons)
-        $school = $enrollment->school ?? $student->school;
-        $user = auth()->user();
-        $userName = $user->name ?? trim(($user->first_name ?? '').' '.($user->last_name ?? '')) ?? $user->email ?? 'Administrateur';
-
-        // 3. Mise à jour de l'échéance (Montant payé et Statut)
-        $totalAmount = $installment->amount;
-        $remainingBeforePayment = $totalAmount - ($installment->paid_amount ?? 0);
-
-        // Un paiement ne peut pas dépasser le solde de l'échéance sélectionnée : au-delà, l'excédent
-        // était jusqu'ici absorbé silencieusement dans cette échéance sans être reporté sur les
-        // suivantes, ce qui faussait leur statut. On demande un paiement séparé par échéance.
-        if ($validatedData['amount'] > $remainingBeforePayment) {
-            return back()->withErrors([
-                'amount' => 'Le montant saisi ('.number_format($validatedData['amount'], 0, ',', ' ').' FCFA) dépasse le solde restant de cette échéance ('.number_format($remainingBeforePayment, 0, ',', ' ').' FCFA). Enregistrez un paiement séparé pour chaque échéance.',
-            ])->withInput();
-        }
-
-        $newPaidAmount = ($installment->paid_amount ?? 0) + $validatedData['amount'];
-
-        $installmentStatus = 'pending';
-        if ($newPaidAmount >= $totalAmount) {
-            $installmentStatus = 'paid';
-        } elseif ($newPaidAmount > 0) {
-            $installmentStatus = 'partial';
-        }
-
-        $installment->update([
-            'paid_amount' => $newPaidAmount,
-            'status' => $installmentStatus,
-        ]);
-
-        // 4. Création de l'enregistrement du paiement
-        $payment = Payment::create([
-            'school_id' => $school->id,
-            'enrollment_id' => $validatedData['enrollment_id'],
-            'student_installment_id' => $validatedData['student_installment_id'],
-            'amount' => $validatedData['amount'],
-            'payment_date' => $validatedData['payment_date'],
-            'payment_method' => $validatedData['payment_method'],
-            'payment_type' => $validatedData['payment_type'],
-            'reference' => $validatedData['reference'] ?? null,
-            'notes' => $validatedData['notes'] ?? null,
-            'received_by' => auth()->id(),
-            'cash_session_id' => $cashSession->id,
-        ]);
-
-        // Variable pour stocker le chemin de la carte (sera null si ce n'est pas une inscription)
-        $cardPath = null;
-
-        // 5. ✅ RÈGLE SPÉCIALE : Si c'est un paiement d'inscription
-        if ($validatedData['payment_type'] === 'registration') {
-            $student->update(['status' => 'active']);
-
-            // Récupérer le nom de la classe directement depuis l'inscription en cours de paiement
-            $currentClassName = $enrollment->schoolClass->name ?? 'Non assignée';
-
-            // QR chiffré (identifiant élève, pas de donnée lisible) et généré localement :
-            // avant, la carte encodait le matricule en clair et l'image était demandée à une
-            // API externe (api.qrserver.com), ce qui fuitait le matricule à un tiers.
-            $cardPath = app(StudentCardService::class)->generate($student, $school, $currentClassName);
-        }
-        // 6. Récupérer les échéances restantes pour le reçu
-        $pendingInstallments = StudentInstallment::where('enrollment_id', $validatedData['enrollment_id'])
-            ->where('status', '!=', 'paid')
-            ->orderBy('due_date', 'asc')
-            ->get();
-
-        // 7. ✅ GÉNÉRATION DU REÇU DE PAIEMENT
-        $receiptPdf = Pdf::loadView('pdf.receipt', [
-            'payment' => $payment,
-            'student' => $student,
-            'school' => $school,
-            'schoolClass' => $enrollment->schoolClass ?? null,
-            'schoolYear' => $enrollment->schoolYear ?? null,
-            'userName' => $userName,
-            'pendingInstallments' => $pendingInstallments,
-        ]);
-
-        $receiptFileName = 'recu_'.$payment->id.'_'.time().'.pdf';
-        $receiptPath = 'receipts/'.$receiptFileName;
-        Storage::disk('public')->put($receiptPath, $receiptPdf->output());
-
-        // Sauvegarder le chemin du reçu dans la table payments (UNE SEULE FOIS)
-        $payment->update(['receipt_path' => $receiptPath]);
-
-        // 8. ✅ REDIRECTION AVEC LES LIENS DE TÉLÉCHARGEMENT (Reçu + Carte)
-        $receiptUrl = asset('storage/'.$receiptPath);
-
-        $successMessage = '
-            <div class="font-semibold mb-2">✅ Paiement enregistré avec succès !</div>
-            <div class="flex flex-col gap-2 text-sm">
-                <a href="'.$receiptUrl.'" target="_blank" class="flex items-center text-blue-700 hover:text-blue-900 font-bold underline">
-                    📥 Télécharger le Reçu de Paiement
-                </a>';
-
-        // Si une carte a été générée (paiement d'inscription), on ajoute le lien
-        if ($cardPath) {
-            $cardUrl = asset('storage/'.$cardPath);
-            $successMessage .= '
-                <a href="'.$cardUrl.'" target="_blank" class="flex items-center text-green-700 hover:text-green-900 font-bold underline">
-                    🪪 Télécharger la Carte Scolaire (avec QR Code)
-                </a>';
-        }
-
-        $successMessage .= '</div>';
-
-        // Message explicite sur l'état de l'échéance après ce paiement (soldée ou partielle).
         $fcfa = fn ($v) => number_format($v, 0, ',', ' ').' FCFA';
-        $remainingAfter = max(0, $totalAmount - $newPaidAmount);
-        $statusMessage = $installmentStatus === 'paid'
-            ? "« {$installment->description} » est entièrement réglée ({$fcfa($totalAmount)})."
-            : "Paiement partiel : {$fcfa($validatedData['amount'])} versés sur « {$installment->description} ». "
-                ."Déjà réglé : {$fcfa($newPaidAmount)} sur {$fcfa($totalAmount)}. Reste à payer : {$fcfa($remainingAfter)}.";
+        $amount = (float) $validated['amount'];
+        $ids = array_map('intval', $validated['installment_ids']);
+
+        $lines = DB::transaction(function () use ($validated, $student, $cashSession, $amount, $ids, $fcfa) {
+            $installments = StudentInstallment::whereIn('id', $ids)
+                ->whereHas('enrollment', fn ($q) => $q->where('student_id', $student->id)->where('school_id', $student->school_id))
+                ->with('enrollment.schoolYear', 'enrollment.schoolClass')
+                ->orderBy('due_date')->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            abort_unless($installments->count() === count($ids), 404);
+
+            $selectedDue = $installments->sum(fn ($inst) => max(0, (float) $inst->amount - (float) $inst->paid_amount));
+            if ($amount > $selectedDue) {
+                throw ValidationException::withMessages([
+                    'amount' => "Le montant saisi ({$fcfa($amount)}) dépasse le reste dû des échéances cochées ({$fcfa($selectedDue)}). "
+                        .'Pour un paiement par avance, cochez aussi les échéances à venir.',
+                ]);
+            }
+
+            $left = $amount;
+            $lines = [];
+            foreach ($installments as $installment) {
+                $remaining = (float) $installment->amount - (float) $installment->paid_amount;
+                $paid = min($left, $remaining);
+                if ($paid <= 0) {
+                    continue;
+                }
+                $left -= $paid;
+
+                $newPaidAmount = (float) $installment->paid_amount + $paid;
+                $settled = $newPaidAmount >= (float) $installment->amount;
+                $installment->update(['paid_amount' => $newPaidAmount, 'status' => $settled ? 'paid' : 'partial']);
+
+                $lines[] = [
+                    'installment' => $installment,
+                    'paid' => $paid,
+                    'settled' => $settled,
+                    'payment' => Payment::create([
+                        'school_id' => $student->school_id,
+                        'enrollment_id' => $installment->enrollment_id,
+                        'student_installment_id' => $installment->id,
+                        'amount' => $paid,
+                        'payment_date' => $validated['payment_date'],
+                        'payment_method' => $validated['payment_method'],
+                        // Le type découle de l'échéance, il n'est plus fourni par le formulaire.
+                        'payment_type' => $installment->type === 'registration' ? 'registration' : 'tuition',
+                        'reference' => $validated['reference'] ?? null,
+                        'notes' => $validated['notes'] ?? null,
+                        'received_by' => auth()->id(),
+                        'cash_session_id' => $cashSession->id,
+                    ]),
+                ];
+            }
+
+            // Un seul reçu pour tout le versement : les lignes partagent le même fichier.
+            $receiptPath = 'receipts/recu_'.$lines[0]['payment']->id.'_'.time().'.pdf';
+            foreach ($lines as $line) {
+                $line['payment']->update(['receipt_path' => $receiptPath]);
+            }
+
+            return $lines;
+        });
+
+        // Paiement des frais d'inscription : l'élève devient actif et sa carte scolaire est générée.
+        // QR chiffré (identifiant élève, pas de donnée lisible) et généré localement.
+        $cardPath = null;
+        foreach ($lines as $line) {
+            if ($line['installment']->type === 'registration') {
+                $student->update(['status' => 'active']);
+                $className = $line['installment']->enrollment->schoolClass->name ?? 'Non assignée';
+                $cardPath = app(StudentCardService::class)->generate($student, $school, $className);
+            }
+        }
+
+        $payments = collect($lines)->pluck('payment');
+        $receiptPath = $payments->first()->receipt_path;
+        Storage::disk('public')->put($receiptPath, app(PaymentReceiptService::class)->pdf($payments)->output());
+
+        // Message explicite sur l'état de chaque échéance après ce versement.
+        $today = today();
+        $severalYears = collect($lines)->pluck('installment.enrollment.school_year_id')->unique()->count() > 1;
+        $label = fn ($inst) => "« {$inst->description} »".($severalYears && $inst->enrollment->schoolYear ? " ({$inst->enrollment->schoolYear->name})" : '');
+        $partial = collect($lines)->contains(fn ($line) => ! $line['settled']);
+
+        if (count($lines) === 1) {
+            $inst = $lines[0]['installment'];
+            $statusMessage = $lines[0]['settled']
+                ? "{$label($inst)} est entièrement réglée ({$fcfa($inst->amount)})."
+                : "Paiement partiel : {$fcfa($amount)} versés sur {$label($inst)}. "
+                    ."Déjà réglé : {$fcfa($inst->paid_amount)} sur {$fcfa($inst->amount)}. Reste à payer : {$fcfa($inst->amount - $inst->paid_amount)}.";
+            if ($inst->due_date && $inst->due_date->gt($today)) {
+                $statusMessage .= ' Paiement par avance (échéance du '.$inst->due_date->format('d/m/Y').').';
+            }
+        } else {
+            $parts = collect($lines)->map(function ($line) use ($label, $fcfa, $today) {
+                $inst = $line['installment'];
+                $advance = $inst->due_date && $inst->due_date->gt($today) ? ' par avance' : '';
+
+                return $line['settled']
+                    ? "{$label($inst)} soldée{$advance}"
+                    : "{$label($inst)} : paiement partiel{$advance} de {$fcfa($line['paid'])}, reste à payer {$fcfa($inst->amount - $inst->paid_amount)}";
+            });
+            $statusMessage = "{$fcfa($amount)} répartis sur ".count($lines).' échéances : '.$parts->implode(' ; ').'.';
+        }
 
         return redirect()->route('app.payments.index')
             ->with('payment_success', [
-                'receipt_url' => $receiptUrl,
+                'receipt_url' => asset('storage/'.$receiptPath),
                 'card_url' => $cardPath ? asset('storage/'.$cardPath) : null,
-                'partial' => $installmentStatus !== 'paid',
+                'partial' => $partial,
                 'message' => $statusMessage,
             ]);
     }
@@ -391,125 +421,10 @@ class PaymentController extends Controller
     {
         abort_unless(auth()->user()->can('view', $payment), 403);
 
-        $payment->load([
-            'enrollment.student',
-            'enrollment.schoolClass',
-            'enrollment.schoolYear',
-            'school',
-            'studentInstallment',
-        ]);
+        // Reçu unique pour toutes les échéances réglées lors du même versement.
+        $receipts = app(PaymentReceiptService::class);
 
-        // Récupérer TOUTES les échéances encore en attente pour cette inscription
-        $pendingInstallments = StudentInstallment::where('enrollment_id', $payment->enrollment_id)
-            ->whereIn('status', ['pending', 'partial', 'overdue'])
-            ->orderBy('due_date', 'asc')
-            ->get();
-
-        // DÉBOGAGE : Vérifier ce qui est récupéré
-        \Log::info('Pending Installments for Payment #'.$payment->id, [
-            'enrollment_id' => $payment->enrollment_id,
-            'count' => $pendingInstallments->count(),
-            'installments' => $pendingInstallments->toArray(),
-        ]);
-
-        $student = $payment->enrollment->student;
-        $schoolClass = $payment->enrollment->schoolClass;
-        $schoolYear = $payment->enrollment->schoolYear;
-        $school = $payment->school;
-
-        $pdf = Pdf::loadView('pdf.receipt', compact(
-            'payment', 'student', 'schoolClass', 'schoolYear', 'school', 'pendingInstallments'
-        ));
-
-        $filename = 'Recu_Paiement_'.str_pad($payment->id, 6, '0', STR_PAD_LEFT).'.pdf';
-
-        return $pdf->download($filename);
-    }
-
-    /**
-     * Retourne la liste des élèves d'une classe avec leurs échéances (Auto-génération si manquantes)
-     */
-    public function getStudentsByClass(Request $request)
-    {
-        try {
-            $schoolId = session('current_school_id');
-            $classId = $request->class_id;
-            $yearId = $request->year_id;
-
-            if (! $classId || ! $yearId) {
-                return response()->json([]);
-            }
-
-            // 1. Récupérer les inscriptions pour cette classe ET cette année
-            $enrollments = Enrollment::where('school_id', $schoolId)
-                ->where('school_year_id', $yearId)
-                ->where('school_class_id', $classId)
-                ->with('student')
-                ->get();
-
-            $formattedStudents = collect();
-
-            foreach ($enrollments as $enrollment) {
-                $student = $enrollment->student;
-                if (! $student) {
-                    continue;
-                }
-
-                // 2. Vérifier si des échéances existent déjà
-                $installments = StudentInstallment::where('enrollment_id', $enrollment->id)
-                    ->whereIn('status', ['pending', 'partial', 'overdue'])
-                    ->orderBy('due_date', 'asc')
-                    ->get();
-
-                // 3. AUTO-GÉNÉRATION : Si aucune échéance n'existe, on les crée maintenant à la volée
-                if ($installments->isEmpty()) {
-                    $schoolClass = SchoolClass::find($enrollment->school_class_id);
-
-                    if ($schoolClass && $schoolClass->total_tuition > 0) {
-                        // Même générateur que StudentController::generateFeeSchedule() — voir
-                        // StudentInstallment::generateScheduleFor() pour ne jamais faire diverger
-                        // ancrage de date et calcul des échéances entre les deux appelants.
-                        StudentInstallment::generateScheduleFor($enrollment, $schoolClass, $enrollment->enrollment_date);
-
-                        // Recharger les échéances fraîchement générées
-                        $installments = StudentInstallment::where('enrollment_id', $enrollment->id)
-                            ->whereIn('status', ['pending', 'partial', 'overdue'])
-                            ->orderBy('due_date', 'asc')
-                            ->get();
-                    }
-                }
-
-                // 4. Formater les données pour le frontend
-                $formattedStudents->push([
-                    'id' => $student->id,
-                    'matricule' => $student->matricule,
-                    'name' => trim($student->last_name.' '.$student->first_name),
-                    'enrollment_id' => $enrollment->id,
-                    'installments' => $installments->map(function ($inst) {
-                        return [
-                            'id' => $inst->id,
-                            'description' => $inst->description,
-                            'due_date' => Carbon::parse($inst->due_date)->format('d/m/Y'),
-                            'amount' => (float) $inst->amount,
-                            'paid_amount' => (float) $inst->paid_amount,
-                            'remaining' => (float) ($inst->amount - $inst->paid_amount),
-                            'status' => $inst->status,
-                            'type' => $inst->type, // <-- 🎯 AJOUT CRUCIAL ICI
-                        ];
-                    }),
-                ]);
-            }
-
-            return response()->json($formattedStudents);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => true,
-                'message' => $e->getMessage(),
-                'file' => basename($e->getFile()),
-                'line' => $e->getLine(),
-            ], 500);
-        }
+        return $receipts->pdf($receipts->linesOf($payment))->download($receipts->filename($payment));
     }
 
     /**

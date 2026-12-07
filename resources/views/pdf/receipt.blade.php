@@ -135,9 +135,12 @@
 <body>
 
     @php
-    $installment = $payment->studentInstallment ?? null;
-    $typePaiement = $installment ? ($installment->type === 'registration' ? 'Frais d\'inscription' : 'Frais de scolarité') : 'Frais divers';
-    $motif = $installment ? $installment->description : 'Frais scolaires';
+    // Un encaissement peut régler plusieurs échéances (arriérés, paiement par avance) : une ligne par échéance.
+    $payments = $payments ?? collect([$payment]);
+    $totalAmount = $totalAmount ?? $payments->sum('amount');
+    $methods = \App\Models\CashSession::METHODS;
+    $multiYear = $payments->pluck('enrollment.school_year_id')->unique()->count() > 1
+        || (isset($pendingInstallments) && $pendingInstallments->pluck('enrollment.school_year_id')->push($payments->first()->enrollment->school_year_id ?? null)->unique()->count() > 1);
     @endphp
 
     <div class="receipt-container">
@@ -181,30 +184,55 @@
             </tr>
             <tr>
                 <td>
+                    <span class="form-label">ÉLÈVE:</span>
+                    <span class="form-value">{{ trim(($student->last_name ?? '').' '.($student->first_name ?? '')) }}</span>
+                </td>
+                <td>
+                    <span class="form-label">MATRICULE:</span>
+                    <span class="form-value">{{ $student->matricule ?? '—' }}</span>
+                </td>
+            </tr>
+            <tr>
+                <td>
                     <span class="form-label">CLASSE:</span>
-                    <span class="form-value">{{ $schoolClass->name ?? 'Non assignée' }}</span>
-                </td>
-                <td>
-                    <span class="form-label">TYPE P:</span>
-                    <span class="form-value">{{ $typePaiement }}</span>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <span class="form-label">ÉCHÉANCE:</span>
-                    <span class="form-value">{{ $motif }} {{ $schoolYear ? '- ' . $schoolYear->name : '' }}</span>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <span class="form-label">MONTANT:</span>
-                    <span class="form-value">{{ number_format($payment->amount, 0, ',', ' ') }} FCFA</span>
+                    <span class="form-value">{{ $schoolClass->name ?? 'Non assignée' }}{{ $schoolYear ? ' - '.$schoolYear->name : '' }}</span>
                 </td>
                 <td>
                     <span class="form-label">MODE:</span>
-                    <span class="form-value">{{ ucfirst($payment->payment_method ?? 'Espèces') }}</span>
+                    <span class="form-value">{{ $methods[$payment->payment_method] ?? ucfirst($payment->payment_method ?? 'Espèces') }}</span>
                 </td>
             </tr>
+        </table>
+
+        <!-- 3 bis. DÉTAIL : une ligne par échéance réglée -->
+        <div class="installments-title">DÉTAIL DU PAIEMENT</div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%;">LIBELLÉ/ MOTIF</th>
+                    <th style="width: 25%;">DATE LIMITE</th>
+                    <th style="width: 25%;">MONTANT VERSÉ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($payments as $line)
+                @php
+                    $inst = $line->studentInstallment;
+                    $advance = $inst && $inst->due_date && $inst->due_date->gt($line->payment_date);
+                @endphp
+                <tr>
+                    <td>
+                        {{ $inst->description ?? 'Frais scolaires' }}{{ $multiYear && $line->enrollment?->schoolYear ? ' ('.$line->enrollment->schoolYear->name.')' : '' }}{{ $advance ? ' - par avance' : '' }}
+                    </td>
+                    <td style="text-align: center;">{{ $inst && $inst->due_date ? $inst->due_date->format('d/m/Y') : '—' }}</td>
+                    <td style="text-align: right;">{{ number_format($line->amount, 0, ',', ' ') }} FCFA</td>
+                </tr>
+                @endforeach
+                <tr>
+                    <td colspan="2" style="text-align: right; font-weight: bold;">MONTANT TOTAL VERSÉ</td>
+                    <td style="text-align: right; font-weight: bold;">{{ number_format($totalAmount, 0, ',', ' ') }} FCFA</td>
+                </tr>
+            </tbody>
         </table>
 
         <!-- 4. TABLEAU ÉCHÉANCES (nombre de lignes = nombre d'échéances restantes) -->
@@ -221,7 +249,7 @@
             <tbody>
                 @foreach($pendingInstallments as $inst)
                 <tr>
-                    <td>{{ $inst->description }}</td>
+                    <td>{{ $inst->description }}{{ $multiYear && $inst->enrollment?->schoolYear ? ' ('.$inst->enrollment->schoolYear->name.')' : '' }}</td>
                     <td style="text-align: center;">{{ \Carbon\Carbon::parse($inst->due_date)->format('d/m/Y') }}</td>
                     <td style="text-align: right;">{{ number_format($inst->amount - $inst->paid_amount, 0, ',', ' ') }} FCFA</td>
                 </tr>
@@ -230,7 +258,7 @@
         </table>
         @else
         <div style="text-align: center; font-weight: bold; margin-top: 15px; padding: 8px;">
-            ✅ Toutes les échéances de l'année sont entièrement soldées !
+            ✅ Toutes les échéances sont entièrement soldées !
         </div>
         @endif
 

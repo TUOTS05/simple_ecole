@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\StudentInstallment;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\PaymentReceiptService;
 
 class PaymentController extends Controller
 {
@@ -90,26 +90,11 @@ class PaymentController extends Controller
             ->whereHas('enrollment', function ($q) use ($studentId) {
                 $q->where('student_id', $studentId);
             })
-            ->with(['enrollment.schoolYear', 'enrollment.schoolClass', 'school'])
             ->firstOrFail();
 
-        // 3. Échéances encore en attente, pour l'informatif "reste à payer" du reçu
-        $pendingInstallments = StudentInstallment::where('enrollment_id', $payment->enrollment_id)
-            ->whereIn('status', ['pending', 'partial', 'overdue'])
-            ->orderBy('due_date', 'asc')
-            ->get();
+        // 3. Même PDF que côté admin : un reçu unique pour toutes les échéances réglées ensemble
+        $receipts = app(PaymentReceiptService::class);
 
-        $schoolClass = $payment->enrollment->schoolClass;
-        $schoolYear = $payment->enrollment->schoolYear;
-        $school = $payment->school;
-
-        // 4. Générer le même PDF que côté admin (App\PaymentController::receipt)
-        $pdf = Pdf::loadView('pdf.receipt', compact(
-            'payment', 'student', 'schoolClass', 'schoolYear', 'school', 'pendingInstallments'
-        ));
-
-        $filename = 'Recu_Paiement_'.str_pad($payment->id, 6, '0', STR_PAD_LEFT).'.pdf';
-
-        return $pdf->download($filename);
+        return $receipts->pdf($receipts->linesOf($payment))->download($receipts->filename($payment));
     }
 }

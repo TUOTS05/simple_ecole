@@ -20,13 +20,13 @@
             </div>
         </div>
 
-        @unless($cashOpen)
+        @if($cashBlocked)
             <div class="bg-red-50 border-l-4 border-red-500 text-red-800 px-4 py-4 rounded mb-6" role="alert">
-                <p class="font-bold">🔒 La caisse est fermée</p>
-                <p class="text-sm mt-1">Aucun paiement ne peut être enregistré avant l'ouverture de la caisse.
+                <p class="font-bold">🔒 Encaissement impossible pour l'instant</p>
+                <p class="text-sm mt-1">{{ $cashBlocked }}
                     <a href="{{ route('app.cash.index') }}" class="underline font-semibold">Aller à la caisse</a></p>
             </div>
-        @endunless
+        @endif
 
         @if ($errors->any())
             <div class="bg-red-100 border-l-4 border-red-500 text-red-700 px-4 py-3 rounded mb-6">
@@ -38,120 +38,45 @@
                 </ul>
             </div>
         @endif
-        
+
         <form id="payment-form" action="{{ route('app.payments.store') }}" method="POST">
             @csrf
-            
+            <input type="hidden" name="student_id" id="selected_student_id">
+
             <!-- ═══════════════════════════════════════════════════════════════ -->
             <!-- SECTION 1 : IDENTIFICATION DE L'ÉLÈVE -->
             <!-- ═══════════════════════════════════════════════════════════════ -->
             <div class="bg-white rounded-lg shadow-lg p-6 mb-6 border-l-4 border-primary">
-                
+
                 <div class="flex items-center mb-6">
                     <div class="bg-primary text-white rounded-full w-10 h-10 flex items-center justify-center font-bold text-lg mr-3">1</div>
                     <h2 class="text-2xl font-bold text-gray-800">Identification de l'élève</h2>
                 </div>
-                
-                <!-- Recherche rapide par matricule : positionne année, cycle et classe puis recharge les échéances -->
-                <div class="mb-6 bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
+
+                <!-- Recherche par matricule : seul l'élève trouvé est affiché, avec toutes ses échéances -->
+                <div class="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
                     <label for="matricule_search" class="flex items-center text-sm font-semibold text-gray-800 mb-2">
-                        <span class="mr-2">🔎</span> Rechercher par matricule
+                        <span class="mr-2">🔎</span> Matricule de l'élève *
                     </label>
                     <div class="flex flex-col sm:flex-row gap-3">
-                        <input type="text" id="matricule_search" autocomplete="off" placeholder="Ex. : MAT-2026-0012"
+                        <input type="text" id="matricule_search" autocomplete="off" autofocus placeholder="Ex. : MAT-2026-0012"
                                class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-base">
                         <button type="button" id="matricule_search_btn" onclick="searchByMatricule()"
                                 class="px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-semibold transition">
                             Rechercher
                         </button>
                     </div>
-                    <p id="matricule_search_msg" class="text-sm mt-2 text-gray-500">Ou choisissez l'année, le cycle et la classe ci-dessous.</p>
+                    <p id="matricule_search_msg" class="text-sm mt-2 text-gray-500">Saisissez le matricule : la fiche de l'élève et toutes ses échéances impayées s'affichent, années antérieures comprises.</p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- Année scolaire -->
-                    <div class="bg-blue-50 p-4 rounded-lg border-2 border-blue-200">
-                        <label class="flex items-center text-sm font-semibold text-blue-900 mb-2">
-                            <span class="mr-2">📅</span> Année scolaire *
-                        </label>
-                        <select name="school_year_id" id="school_year_id" required onchange="handleYearChange()"
-                                class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-white">
-                            <option value="">-- Sélectionner --</option>
-                            @foreach($schoolYears as $year)
-                                <option value="{{ $year->id }}" {{ old('school_year_id', $selectedYearId) == $year->id ? 'selected' : '' }}>
-                                    {{ $year->name }} {{ $year->is_active ? '⭐' : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    
-                    <!-- Cycle -->
-                    <div class="bg-purple-50 p-4 rounded-lg border-2 border-purple-200">
-                        <label class="flex items-center text-sm font-semibold text-purple-900 mb-2">
-                            <span class="mr-2">🎓</span> Cycle *
-                        </label>
-                        <select name="cycle" id="cycle" required onchange="filterClasses()"
-                                class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-white">
-                            <option value="">-- Sélectionner --</option>
-                            @foreach($cycles as $value => $label)
-                                <option value="{{ $value }}" {{ old('cycle', $selectedCycle) === $value ? 'selected' : '' }}>
-                                    {{ $value === 'maternelle' ? '🧒' : '📚' }} {{ $label }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    
-                    <!-- Classe -->
-                    <div class="bg-green-50 p-4 rounded-lg border-2 border-green-200">
-                        <label class="flex items-center text-sm font-semibold text-green-900 mb-2">
-                            <span class="mr-2">🏫</span> Classe *
-                        </label>
-                        <select name="class_id" id="class_id" required onchange="loadStudentsByClass()"
-                                class="w-full px-4 py-3 border-2 border-green-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-white">
-                            <option value="">-- D'abord, sélectionner un cycle --</option>
-                            @foreach($classes as $class)
-                                <option value="{{ $class->id }}" data-cycle="{{ $class->cycle }}" {{ old('class_id', $selectedClassId) == $class->id ? 'selected' : '' }}>
-                                    {{ $class->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                
-                <!-- Tableau dynamique des élèves -->
-                <div class="mt-6">
-                    <input type="hidden" name="student_id" id="selected_student_id">
-                    <input type="hidden" name="enrollment_id" id="selected_enrollment_id">
-                    <input type="hidden" name="student_installment_id" id="selected_installment_id">
-                    
-                    <div id="students-table-container" class="hidden bg-white border-2 border-yellow-200 rounded-lg overflow-hidden shadow-sm">
-                        <div class="bg-yellow-50 px-4 py-3 border-b border-yellow-200">
-                            <h4 class="font-bold text-yellow-900 flex items-center">
-                                <span class="mr-2">👨‍🎓</span> Cochez l'élève pour lequel vous souhaitez enregistrer un paiement
-                            </h4>
-                        </div>
-                        <div class="overflow-x-auto max-h-64 overflow-y-auto">
-                            <table class="min-w-full divide-y divide-yellow-100">
-                                <thead class="bg-yellow-50 sticky top-0">
-                                    <tr>
-                                        <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 w-16">Sélection</th>
-                                        <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600">Matricule</th>
-                                        <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600">Nom et Prénom</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="students-table-body" class="bg-white divide-y divide-gray-100">
-                                    <!-- Rempli par JavaScript -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                <!-- Fiche de l'élève (remplie par JavaScript) -->
+                <div id="student-card" class="hidden mt-6"></div>
 
-                <!-- Conteneur dynamique des échéances -->
+                <!-- Échéances impayées de l'élève, toutes années confondues (remplies par JavaScript) -->
                 <div id="installments-container" class="hidden mt-6"></div>
-                
+
             </div>
-            
+
             <!-- ═══════════════════════════════════════════════════════════════ -->
             <!-- SECTION 2 : DÉTAILS DU PAIEMENT -->
             <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -160,31 +85,20 @@
                     <div class="bg-accent text-white rounded-full w-10 h-10 flex items-center justify-center font-bold text-lg mr-3">2</div>
                     <h2 class="text-2xl font-bold text-gray-800">Détails du paiement</h2>
                 </div>
-                
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Type de paiement (déduit automatiquement) -->
-                    <div>
-                        <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
-                            <span class="mr-2">💳</span> Type de paiement
-                        </label>
-                        <input type="text" id="payment_type_display" readonly
-                               value="-- Sélectionnez une échéance --"
-                               class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg bg-gray-100 text-gray-700 font-semibold cursor-not-allowed">
-                        <input type="hidden" name="payment_type" id="payment_type">
-                    </div>
-                    
                     <!-- Montant -->
-                    <div>
-                        <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
-                            <span class="mr-2">💰</span> Montant à payer (FCFA) *
+                    <div class="md:col-span-2">
+                        <label for="amount_to_pay" class="flex items-center text-sm font-semibold text-gray-700 mb-2">
+                            <span class="mr-2">💰</span> Montant versé (FCFA) *
                         </label>
-                        <input type="number" name="amount" id="amount_to_pay" value="{{ old('amount') }}" required min="0" step="100"
-                               placeholder="Se remplit automatiquement"
-                               class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-lg font-bold bg-gray-50">
-                        <p class="text-xs text-gray-500 mt-1">Ce montant sera vérifié par rapport au reste dû de l'échéance.</p>
-                        <p id="partial_hint" class="hidden text-sm font-semibold text-orange-700 bg-orange-50 border border-orange-200 rounded px-3 py-2 mt-2"></p>
+                        <input type="number" name="amount" id="amount_to_pay" value="{{ old('amount') }}" required min="1" step="1"
+                               placeholder="Se remplit avec le total des échéances cochées"
+                               class="w-full md:w-1/2 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary text-lg font-bold bg-gray-50">
+                        <p class="text-xs text-gray-500 mt-1">Le montant est réparti sur les échéances cochées, de la plus ancienne à la plus lointaine. Réduisez-le pour un paiement partiel ; cochez des échéances à venir pour un paiement par avance.</p>
+                        <div id="allocation_preview" class="hidden mt-3 text-sm border rounded-lg px-4 py-3"></div>
                     </div>
-                    
+
                     <!-- Date de paiement -->
                     <div>
                         <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
@@ -193,7 +107,7 @@
                         <input type="date" name="payment_date" value="{{ old('payment_date', date('Y-m-d')) }}" required
                                class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary">
                     </div>
-                    
+
                     <!-- Méthode de paiement -->
                     <div>
                         <label class="flex items-center text-sm font-semibold text-gray-700 mb-2">
@@ -210,7 +124,7 @@
                     </div>
                 </div>
             </div>
-            
+
             <!-- ═══════════════════════════════════════════════════════════════ -->
             <!-- SECTION 3 : INFORMATIONS COMPLÉMENTAIRES -->
             <!-- ═══════════════════════════════════════════════════════════════ -->
@@ -266,263 +180,37 @@
     <!-- JAVASCRIPT DYNAMIQUE -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <script>
-    // 1. Filtrage des classes par cycle (Insensible à la casse)
-    function filterClasses() {
-        const selectedCycle = document.getElementById('cycle').value.trim().toLowerCase();
-        const classSelect = document.getElementById('class_id');
-        const options = classSelect.querySelectorAll('option');
-        let hasVisibleOptions = false;
+    // Élève à charger d'office (bouton « Payer » ou retour après une erreur de saisie)
+    const prefill = {{ \Illuminate\Support\Js::from([
+        'student_id' => old('student_id') ? (int) old('student_id') : ($selectedStudentId ? (int) $selectedStudentId : null),
+        'enrollment_id' => $selectedEnrollmentId ? (int) $selectedEnrollmentId : null,
+        'type' => $selectedPaymentType,
+        'installment_ids' => array_map('intval', (array) old('installment_ids', [])),
+        'amount' => old('amount'),
+    ]) }};
+    const lookupUrl = {{ \Illuminate\Support\Js::from(route('app.payments.lookup')) }};
 
-        options.forEach(option => {
-            if (option.value === "") {
-                option.style.display = 'block';
-                option.textContent = selectedCycle ? "-- Sélectionner une classe --" : "-- D'abord, sélectionner un cycle --";
-                return;
-            }
-            
-            const optionCycle = (option.getAttribute('data-cycle') || '').trim().toLowerCase();
-            
-            if (!selectedCycle || optionCycle === selectedCycle) {
-                option.style.display = 'block';
-                hasVisibleOptions = true;
-            } else {
-                option.style.display = 'none';
-                option.selected = false;
-            }
-        });
+    let installments = [];   // échéances impayées de l'élève affiché, de la plus ancienne à la plus lointaine
+    let keepAmount = null;   // montant à conserver au premier affichage (retour après erreur)
 
-        if (!hasVisibleOptions) {
-            classSelect.value = "";
-        }
-        
-        // Réinitialiser les élèves si on change de cycle/classe
-        resetAll();
-    }
+    const fmt = v => new Intl.NumberFormat('fr-FR').format(v) + ' FCFA';
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const el = id => document.getElementById(id);
 
-    // Élève et type d'échéance à pré-sélectionner (bouton « Payer » ou recherche par matricule)
-    let preselectStudentId = @json($selectedStudentId ? (int) $selectedStudentId : null);
-    const preferredType = @json($selectedPaymentType);
-    let currentRemaining = null;
-
-    // 2. Chargement AJAX du tableau des élèves
-    function loadStudentsByClass() {
-        const classId = document.getElementById('class_id').value;
-        const yearId = document.getElementById('school_year_id').value;
-        const tbody = document.getElementById('students-table-body');
-        const container = document.getElementById('students-table-container');
-
-        if (!classId || !yearId) {
-            resetAll();
-            return Promise.resolve();
-        }
-
-        tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">⏳ Chargement des élèves en cours...</td></tr>';
-        container.classList.remove('hidden');
-        resetInstallments();
-
-        const fetchUrl = "{{ route('app.students.by-class') }}?class_id=" + classId + "&year_id=" + yearId;
-
-        return fetch(fetchUrl)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Erreur serveur: ' + response.status);
-                }
-                return response.json();
-            })
-            .then(data => {
-                if (data.error) throw new Error(data.message);
-                
-                tbody.innerHTML = '';
-                if (!data || data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-gray-500">Aucun élève trouvé dans cette classe pour cette année.</td></tr>';
-                    return;
-                }
-
-                data.forEach(student => {
-                    const tr = document.createElement('tr');
-                    tr.className = 'hover:bg-yellow-50 cursor-pointer transition';
-                    tr.onclick = (e) => {
-                        if(e.target.type !== 'checkbox') {
-                            const cb = tr.querySelector('input[type="checkbox"]');
-                            cb.checked = !cb.checked;
-                            selectStudentForPayment(student, cb);
-                        }
-                    };
-
-                    // Échapper les guillemets pour le JSON inline
-                    const safeStudentJson = JSON.stringify(student).replace(/'/g, "&#39;").replace(/"/g, '&quot;');
-
-                    tr.innerHTML = `
-                        <td class="px-4 py-3">
-                            <input type="checkbox" class="student-checkbox w-5 h-5 text-primary border-gray-300 rounded focus:ring-primary"
-                                   onchange="selectStudentForPayment(null, this)" data-student-id="${student.id}" data-student='${safeStudentJson}'>
-                        </td>
-                        <td class="px-4 py-3 text-sm font-medium text-gray-900">${student.matricule || 'N/A'}</td>
-                        <td class="px-4 py-3 text-sm text-gray-700 font-semibold">${student.name}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-
-                // Pré-sélection : on coche l'élève visé et on affiche ses échéances à jour
-                if (preselectStudentId) {
-                    const cb = tbody.querySelector(`input[data-student-id="${preselectStudentId}"]`);
-                    preselectStudentId = null;
-                    if (cb) {
-                        cb.checked = true;
-                        selectStudentForPayment(null, cb);
-                        cb.closest('tr').classList.add('bg-yellow-100');
-                        cb.closest('tr').scrollIntoView({ block: 'nearest' });
-                    }
-                }
-            })
-            .catch(error => {
-                console.error("Erreur AJAX:", error);
-                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-red-600 font-bold">❌ Erreur: ${error.message}<br><span class="text-xs font-normal text-gray-500">Vérifiez la console (F12) et votre contrôleur.</span></td></tr>`;
-            });
-    }
-
-    // 3. Quand on coche un élève, afficher ses échéances
-    function selectStudentForPayment(studentData, checkbox) {
-        const checkboxes = document.querySelectorAll('.student-checkbox');
-        checkboxes.forEach(cb => { if (cb !== checkbox) cb.checked = false; });
-
-        if (!checkbox.checked) {
-            resetInstallments();
-            return;
-        }
-
-        const student = studentData || JSON.parse(checkbox.getAttribute('data-student').replace(/&quot;/g, '"'));
-        
-        document.getElementById('selected_student_id').value = student.id;
-        document.getElementById('selected_enrollment_id').value = student.enrollment_id || '';
-
-        const instContainer = document.getElementById('installments-container');
-        instContainer.classList.remove('hidden');
-
-        if (!student.enrollment_id) {
-            instContainer.innerHTML = `
-                <div class="bg-red-50 p-4 rounded-lg border-2 border-red-200 text-center">
-                    <p class="text-sm font-bold text-red-800 mb-2">❌ ${student.name} n'a pas d'inscription pour l'année sélectionnée.</p>
-                </div>`;
-            return;
-        }
-
-        if (!student.installments || student.installments.length === 0) {
-            instContainer.innerHTML = `
-                <div class="bg-orange-50 p-4 rounded-lg border-2 border-orange-200 text-center">
-                    <p class="text-sm font-bold text-orange-800 mb-2">⚠️ Aucune échéance générée pour ${student.name}.</p>
-                </div>`;
-            return;
-        }
-
-        let html = `
-            <div class="bg-blue-50 p-6 rounded-lg border-2 border-blue-200 animate-fade-in">
-                <h3 class="font-bold text-blue-900 mb-4 flex items-center text-lg">
-                    <span class="mr-2">📅</span> Échéances à régler pour ${student.name}
-                </h3>
-                <div class="space-y-3">
-        `;
-
-        // Échéance cochée par défaut : la première du type demandé (ex. « Payer l'inscription »), sinon la plus ancienne
-        let defaultIndex = 0;
-        if (preferredType) {
-            const wantRegistration = preferredType === 'registration';
-            const found = student.installments.findIndex(i => (i.type === 'registration') === wantRegistration);
-            if (found >= 0) defaultIndex = found;
-        }
-
-        student.installments.forEach((inst, index) => {
-            const safeDesc = (inst.description || '').replace(/'/g, "\\'");
-            const formattedAmount = new Intl.NumberFormat('fr-FR').format(inst.amount);
-            const formattedRemaining = new Intl.NumberFormat('fr-FR').format(inst.remaining);
-            
-            let statusHtml = `<p class="text-sm font-bold text-red-600 bg-red-50 px-2 py-1 rounded mt-1">Non payé : ${formattedRemaining} FCFA</p>`;
-            if (inst.status === 'partial') {
-                const formattedPaid = new Intl.NumberFormat('fr-FR').format(inst.paid_amount);
-                statusHtml = `<p class="text-xs text-orange-600">Déjà payé : ${formattedPaid} FCFA</p>
-                              <p class="text-sm font-bold text-red-600 bg-red-50 px-2 py-1 rounded mt-1">Reste : ${formattedRemaining} FCFA</p>`;
-            } else if (inst.status === 'paid') {
-                statusHtml = `<p class="text-sm font-bold text-green-600 bg-green-50 px-2 py-1 rounded mt-1">Payé</p>`;
-            }
-
-            html += `
-                <label class="flex items-center justify-between p-4 bg-white border border-blue-200 rounded-lg cursor-pointer hover:bg-blue-100 hover:border-blue-400 transition shadow-sm group">
-                    <div class="flex items-center">
-                        <input type="radio" name="installment_radio" value="${inst.id}"
-                               class="w-5 h-5 text-primary border-gray-300 focus:ring-primary"
-                               ${index === defaultIndex ? 'checked' : ''}
-                               onchange="updateAmountAndInstallment(${inst.remaining}, ${inst.id}, '${safeDesc}', '${inst.type || 'tuition'}')">
-                        <div class="ml-4">
-                            <p class="text-sm font-bold text-gray-800 group-hover:text-primary transition">${inst.description}</p>
-                            <p class="text-xs text-gray-500">Échéance le : <span class="font-semibold">${inst.due_date}</span></p>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-sm font-bold text-gray-900">${formattedAmount} FCFA</p>
-                        ${statusHtml}
-                    </div>
-                </label>
-            `;
-        });
-
-        html += `</div></div>`;
-        instContainer.innerHTML = html;
-
-        // Déclencher le calcul pour l'échéance cochée par défaut
-        if (student.installments.length > 0) {
-            const first = student.installments[defaultIndex];
-            const safeDesc = (first.description || '').replace(/'/g, "\\'");
-            updateAmountAndInstallment(first.remaining, first.id, safeDesc, first.type || 'tuition');
-        }
-    }
-
-    // 4. Réinitialisations (CORRIGÉ : plus d'erreur de syntaxe)
-    function resetInstallments() {
-        document.getElementById('installments-container').classList.add('hidden');
-        document.getElementById('installments-container').innerHTML = '';
-        document.getElementById('selected_student_id').value = '';
-        document.getElementById('selected_enrollment_id').value = '';
-        document.getElementById('selected_installment_id').value = '';
-        document.getElementById('amount_to_pay').value = '';
-        document.getElementById('payment_type').value = '';
-        document.getElementById('payment_type_display').value = '-- Sélectionnez une échéance --';
-        currentRemaining = null;
-        updatePartialHint();
-    }
-
-    // Paiement partiel : message clair sur le reliquat avant l'enregistrement
-    function updatePartialHint() {
-        const hint = document.getElementById('partial_hint');
-        const amount = parseFloat(document.getElementById('amount_to_pay').value);
-        const fmt = v => new Intl.NumberFormat('fr-FR').format(v) + ' FCFA';
-        if (currentRemaining === null || !amount || amount <= 0) {
-            hint.classList.add('hidden');
-            return;
-        }
-        if (amount > currentRemaining) {
-            hint.textContent = `❌ Le montant dépasse le reste dû de cette échéance (${fmt(currentRemaining)}).`;
-        } else if (amount < currentRemaining) {
-            hint.textContent = `⚠️ Paiement partiel : il restera ${fmt(currentRemaining - amount)} à régler sur cette échéance.`;
-        } else {
-            hint.classList.add('hidden');
-            return;
-        }
-        hint.classList.remove('hidden');
-    }
-
-    // Recherche par matricule : positionne année, cycle et classe, puis coche l'élève
+    // 1. Recherche : par matricule saisi, ou par identifiant quand l'élève est pré-sélectionné
     function searchByMatricule() {
-        const input = document.getElementById('matricule_search');
-        const msg = document.getElementById('matricule_search_msg');
-        const matricule = input.value.trim();
-        if (!matricule) { input.focus(); return; }
+        const matricule = el('matricule_search').value.trim();
+        if (!matricule) { el('matricule_search').focus(); return; }
+        loadStudent('matricule=' + encodeURIComponent(matricule));
+    }
 
+    function loadStudent(query) {
+        const msg = el('matricule_search_msg');
         msg.className = 'text-sm mt-2 text-gray-500';
         msg.textContent = '⏳ Recherche en cours...';
-        const url = "{{ route('app.payments.lookup') }}?matricule=" + encodeURIComponent(matricule)
-            + "&year_id=" + encodeURIComponent(document.getElementById('school_year_id').value);
+        resetStudent();
 
-        fetch(url, { headers: { 'Accept': 'application/json' } })
+        return fetch(lookupUrl + '?' + query, { headers: { 'Accept': 'application/json' } })
             .then(r => r.json().then(data => ({ ok: r.ok, data })))
             .then(({ ok, data }) => {
                 if (!ok) {
@@ -530,14 +218,10 @@
                     msg.textContent = '❌ ' + (data.message || 'Élève introuvable.');
                     return;
                 }
-                document.getElementById('school_year_id').value = data.school_year_id;
-                document.getElementById('cycle').value = data.cycle || '';
-                filterClasses();
-                document.getElementById('class_id').value = data.class_id;
-                preselectStudentId = data.student_id;
                 msg.className = 'text-sm mt-2 text-green-700 font-semibold';
-                msg.textContent = '✅ ' + data.name + ' : échéances chargées ci-dessous.';
-                loadStudentsByClass();
+                msg.textContent = '✅ ' + data.student.name + ' : fiche et échéances affichées ci-dessous.';
+                el('matricule_search').value = data.student.matricule || '';
+                showStudent(data);
             })
             .catch(() => {
                 msg.className = 'text-sm mt-2 text-red-600 font-semibold';
@@ -545,81 +229,242 @@
             });
     }
 
-    document.getElementById('matricule_search').addEventListener('keydown', function(e) {
+    function resetStudent() {
+        installments = [];
+        el('selected_student_id').value = '';
+        el('student-card').classList.add('hidden');
+        el('student-card').innerHTML = '';
+        el('installments-container').classList.add('hidden');
+        el('installments-container').innerHTML = '';
+        el('amount_to_pay').value = '';
+        updateAllocation();
+    }
+
+    // 2. Fiche de l'élève + toutes ses échéances impayées
+    function showStudent(data) {
+        const s = data.student;
+        installments = data.installments;
+        el('selected_student_id').value = s.id;
+
+        const info = (label, value) => value ? `<p><span class="text-gray-500">${label} :</span> <span class="font-semibold text-gray-800">${esc(value)}</span></p>` : '';
+        const contact = (label, name, phone) => (name || phone) ? info(label, [name, phone].filter(Boolean).join(' — ')) : '';
+        const statuses = { active: 'Actif', inactive: 'Inactif', pending: 'En attente', graduated: 'Diplômé', transferred: 'Transféré' };
+        const genders = { M: 'Garçon', F: 'Fille', male: 'Garçon', female: 'Fille' };
+        const photo = s.photo_url
+            ? `<img src="${esc(s.photo_url)}" alt="" onerror="this.remove()" class="w-20 h-20 rounded-lg object-cover border border-gray-200 flex-shrink-0">`
+            : '';
+        const total = (label, value, cls) => `
+            <div class="rounded-lg p-3 ${cls}">
+                <p class="text-xs">${label}</p>
+                <p class="text-lg font-bold whitespace-nowrap">${fmt(value)}</p>
+            </div>`;
+
+        el('student-card').innerHTML = `
+            <div class="bg-white border-2 border-primary rounded-lg p-5">
+                <div class="flex flex-col sm:flex-row gap-4">
+                    ${photo}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xl font-bold text-gray-900">${esc(s.name)}</p>
+                        <p class="text-sm text-gray-600 mb-3">Matricule <span class="font-semibold">${esc(s.matricule || '—')}</span></p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-1 text-sm">
+                            ${info('Classe', [s.class, s.year].filter(Boolean).join(' — '))}
+                            ${info('Statut', statuses[s.status] || s.status)}
+                            ${info('Sexe', genders[s.gender] || s.gender)}
+                            ${info('Né(e) le', s.birth_date)}
+                            ${contact('Père', s.father_name, s.father_phone)}
+                            ${contact('Mère', s.mother_name, s.mother_phone)}
+                            ${contact('Tuteur', s.guardian_name, s.guardian_phone)}
+                            ${info('Adresse', s.address)}
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                    ${total('Reste à payer (toutes échéances)', data.totals.remaining, 'bg-gray-50 text-gray-800')}
+                    ${total('Dont déjà exigible', data.totals.due, 'bg-orange-50 text-orange-900')}
+                    ${total('Dont années antérieures', data.totals.prior_years, 'bg-red-50 text-red-800')}
+                </div>
+            </div>`;
+        el('student-card').classList.remove('hidden');
+
+        const container = el('installments-container');
+        container.classList.remove('hidden');
+
+        if (installments.length === 0) {
+            container.innerHTML = `
+                <div class="bg-green-50 p-4 rounded-lg border-2 border-green-200 text-center">
+                    <p class="text-sm font-bold text-green-800">✅ ${esc(s.name)} n'a aucune échéance impayée.</p>
+                </div>`;
+            return;
+        }
+
+        const rows = installments.map((inst, index) => {
+            const badge = inst.prior_year
+                ? '<span class="inline-block text-xs font-semibold bg-red-100 text-red-800 rounded px-2 py-0.5">Année antérieure</span>'
+                : (inst.due
+                    ? '<span class="inline-block text-xs font-semibold bg-orange-100 text-orange-800 rounded px-2 py-0.5">Exigible</span>'
+                    : '<span class="inline-block text-xs font-semibold bg-blue-100 text-blue-800 rounded px-2 py-0.5">À venir — par avance</span>');
+            const paid = inst.paid_amount > 0 ? `<p class="text-xs text-orange-600">Déjà payé : ${fmt(inst.paid_amount)}</p>` : '';
+
+            return `
+                <label class="flex items-center justify-between gap-4 p-4 bg-white border border-blue-200 rounded-lg cursor-pointer hover:bg-blue-100 hover:border-blue-400 transition shadow-sm">
+                    <div class="flex items-center min-w-0">
+                        <input type="checkbox" name="installment_ids[]" value="${inst.id}" data-index="${index}"
+                               class="installment-checkbox w-5 h-5 text-primary border-gray-300 rounded focus:ring-primary flex-shrink-0"
+                               onchange="onSelectionChange()">
+                        <div class="ml-4 min-w-0">
+                            <p class="text-sm font-bold text-gray-800">${esc(inst.description)} ${badge}</p>
+                            <p class="text-xs text-gray-500">${esc([inst.year, inst.class].filter(Boolean).join(' — '))} · Échéance le <span class="font-semibold">${esc(inst.due_date || '—')}</span></p>
+                        </div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-xs text-gray-500">sur ${fmt(inst.amount)}</p>
+                        ${paid}
+                        <p class="text-sm font-bold text-red-600 whitespace-nowrap">Reste : ${fmt(inst.remaining)}</p>
+                    </div>
+                </label>`;
+        }).join('');
+
+        container.innerHTML = `
+            <div class="bg-blue-50 p-6 rounded-lg border-2 border-blue-200">
+                <h3 class="font-bold text-blue-900 mb-1 flex items-center text-lg">
+                    <span class="mr-2">📅</span> Échéances impayées de ${esc(s.name)}
+                </h3>
+                <p class="text-sm text-blue-900 mb-4">Cochez les échéances à régler. Cochez aussi des échéances à venir pour un paiement par avance.</p>
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button type="button" onclick="checkWhere(i => i.due)" class="px-3 py-1.5 text-sm font-semibold bg-white border border-blue-300 text-blue-900 rounded-lg hover:bg-blue-100">Échéances exigibles</button>
+                    <button type="button" onclick="checkWhere(() => true)" class="px-3 py-1.5 text-sm font-semibold bg-white border border-blue-300 text-blue-900 rounded-lg hover:bg-blue-100">Tout solder (paiement total par avance)</button>
+                    <button type="button" onclick="checkWhere(() => false)" class="px-3 py-1.5 text-sm font-semibold bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100">Tout décocher</button>
+                </div>
+                <div class="space-y-3">${rows}</div>
+            </div>`;
+
+        applyDefaultSelection();
+    }
+
+    // 3. Échéances cochées au départ
+    function applyDefaultSelection() {
+        let wanted;
+        if (prefill.installment_ids.length) {
+            // Retour après une erreur : on retrouve la saisie
+            wanted = i => prefill.installment_ids.includes(i.id);
+            keepAmount = prefill.amount;
+            prefill.installment_ids = [];
+        } else {
+            const scope = prefill.enrollment_id ? installments.filter(i => i.enrollment_id === prefill.enrollment_id) : installments;
+            let first = null;
+            if (prefill.type) {
+                // « Payer l'inscription » / « Payer la scolarité » : première échéance de ce type
+                const wantRegistration = prefill.type === 'registration';
+                first = scope.find(i => (i.type === 'registration') === wantRegistration) || null;
+            }
+            if (first) {
+                wanted = i => i === first;
+            } else if (scope.some(i => i.due)) {
+                // Par défaut : tout ce qui est déjà exigible, arriérés compris
+                wanted = i => i.due && scope.includes(i);
+            } else {
+                const next = scope[0] || installments[0];
+                wanted = i => i === next;
+            }
+            prefill.enrollment_id = null;
+            prefill.type = null;
+        }
+        checkWhere(wanted);
+    }
+
+    const checkboxes = () => Array.from(document.querySelectorAll('.installment-checkbox'));
+    const selected = () => checkboxes().filter(cb => cb.checked).map(cb => installments[cb.dataset.index]);
+    const selectedTotal = () => selected().reduce((sum, i) => sum + i.remaining, 0);
+
+    function checkWhere(predicate) {
+        checkboxes().forEach(cb => { cb.checked = !!predicate(installments[cb.dataset.index]); });
+        onSelectionChange();
+    }
+
+    // Le montant suit le total des échéances cochées ; il reste modifiable (paiement partiel)
+    function onSelectionChange() {
+        const total = selectedTotal();
+        el('amount_to_pay').value = keepAmount !== null && keepAmount !== '' ? keepAmount : (total > 0 ? total : '');
+        keepAmount = null;
+        updateAllocation();
+    }
+
+    // Montant supérieur aux échéances cochées : on coche les suivantes jusqu'à le couvrir (avance)
+    function extendToCover() {
+        const amount = parseFloat(el('amount_to_pay').value) || 0;
+        let total = selectedTotal();
+        checkboxes().forEach(cb => {
+            if (!cb.checked && total < amount) {
+                cb.checked = true;
+                total += installments[cb.dataset.index].remaining;
+            }
+        });
+        updateAllocation();
+    }
+
+    // 4. Aperçu de la répartition du montant, avant l'enregistrement
+    function updateAllocation() {
+        const box = el('allocation_preview');
+        const amount = parseFloat(el('amount_to_pay').value);
+        const chosen = selected();
+        if (!chosen.length || !amount || amount <= 0) {
+            box.classList.add('hidden');
+            return;
+        }
+
+        const total = chosen.reduce((sum, i) => sum + i.remaining, 0);
+        box.classList.remove('hidden');
+
+        if (amount > total) {
+            const canExtend = installments.reduce((sum, i) => sum + i.remaining, 0) >= amount;
+            box.className = 'mt-3 text-sm border rounded-lg px-4 py-3 bg-red-50 border-red-200 text-red-800';
+            box.innerHTML = `<p class="font-semibold">❌ Le montant dépasse le reste dû des échéances cochées (${fmt(total)}).</p>`
+                + (canExtend
+                    ? `<button type="button" onclick="extendToCover()" class="mt-2 px-3 py-1.5 font-semibold bg-white border border-red-300 rounded-lg hover:bg-red-100">Reporter l'excédent sur les échéances suivantes (paiement par avance)</button>`
+                    : `<p class="mt-1">Il dépasse même tout ce que l'élève doit encore (${fmt(installments.reduce((sum, i) => sum + i.remaining, 0))}).</p>`);
+            return;
+        }
+
+        let left = amount;
+        const lines = chosen.map(inst => {
+            const paid = Math.min(left, inst.remaining);
+            left -= paid;
+            const label = esc(inst.description) + (inst.year ? ` <span class="text-gray-500">(${esc(inst.year)})</span>` : '');
+            const advance = inst.due ? '' : ' <span class="font-semibold text-blue-800">par avance</span>';
+            if (paid <= 0) return `<li>⏸️ ${label} : non couverte par ce montant, elle reste due en entier (${fmt(inst.remaining)}).</li>`;
+            if (paid < inst.remaining) return `<li>⚠️ ${label} : paiement partiel${advance} de ${fmt(paid)}, il restera ${fmt(inst.remaining - paid)}.</li>`;
+            return `<li>✅ ${label} : soldée${advance} (${fmt(paid)}).</li>`;
+        });
+
+        const partial = amount < total;
+        box.className = 'mt-3 text-sm border rounded-lg px-4 py-3 ' + (partial ? 'bg-orange-50 border-orange-200 text-orange-900' : 'bg-green-50 border-green-200 text-green-900');
+        box.innerHTML = `<p class="font-semibold mb-1">Répartition des ${fmt(amount)} :</p><ul class="space-y-1">${lines.join('')}</ul>`;
+    }
+
+    el('matricule_search').addEventListener('keydown', function(e) {
         if (e.key === 'Enter') { e.preventDefault(); searchByMatricule(); }
     });
-    document.getElementById('amount_to_pay').addEventListener('input', updatePartialHint);
+    el('amount_to_pay').addEventListener('input', updateAllocation);
 
-    function resetAll() {
-        document.getElementById('students-table-container').classList.add('hidden');
-        document.getElementById('students-table-body').innerHTML = '';
-        resetInstallments();
-    }
+    // 5. Validation avant soumission
+    el('payment-form').addEventListener('submit', function(e) {
+        const amount = parseFloat(el('amount_to_pay').value);
+        const stop = message => { e.preventDefault(); alert('❌ ' + message); return false; };
 
-    // 5. Quand l'année change
-    function handleYearChange() {
-        const classSelect = document.getElementById('class_id');
-        if (classSelect.value) {
-            loadStudentsByClass();
-        } else {
-            resetAll();
-        }
-    }
-
-    // 6. Mise à jour automatique du montant et du type
-    function updateAmountAndInstallment(amount, installmentId, installmentDescription, installmentType) {
-        const amountInput = document.getElementById('amount_to_pay');
-        const installmentInput = document.getElementById('selected_installment_id');
-        const paymentTypeInput = document.getElementById('payment_type');
-        const paymentTypeDisplay = document.getElementById('payment_type_display');
-        
-        if (amountInput) amountInput.value = amount;
-        if (installmentInput) installmentInput.value = installmentId;
-        currentRemaining = parseFloat(amount);
-        updatePartialHint();
-        
-        if (paymentTypeInput && paymentTypeDisplay) {
-            if (installmentType === 'registration') {
-                paymentTypeInput.value = 'registration';
-                paymentTypeDisplay.value = '📝 Frais d\'inscription';
-            } else {
-                paymentTypeInput.value = 'tuition';
-                paymentTypeDisplay.value = '📚 ' + installmentDescription;
-            }
-        }
-        
-        if (amountInput) {
-            amountInput.classList.add('bg-green-100', 'border-green-400');
-            setTimeout(() => amountInput.classList.remove('bg-green-100', 'border-green-400'), 800);
-        }
-    }
-
-    // 7. Validation avant soumission
-    document.getElementById('payment-form').addEventListener('submit', function(e) {
-        const studentId = document.getElementById('selected_student_id').value;
-        const enrollmentId = document.getElementById('selected_enrollment_id').value;
-        const installmentId = document.getElementById('selected_installment_id').value;
-        const amount = document.getElementById('amount_to_pay').value;
-        const paymentType = document.getElementById('payment_type').value;
-        const paymentMethod = document.querySelector('select[name="payment_method"]').value;
-        const paymentDate = document.querySelector('input[name="payment_date"]').value;
-
-        if (!studentId) { e.preventDefault(); alert('❌ Veuillez sélectionner un élève dans le tableau.'); return false; }
-        if (!enrollmentId) { e.preventDefault(); alert('❌ Erreur : l\'inscription de l\'élève n\'a pas été trouvée.'); return false; }
-        if (!installmentId) { e.preventDefault(); alert('❌ Veuillez cocher une échéance à payer.'); return false; }
-        if (!amount || parseFloat(amount) <= 0) { e.preventDefault(); alert('❌ Le montant doit être supérieur à 0.'); return false; }
-        if (!paymentType) { e.preventDefault(); alert('❌ Le type de paiement n\'a pas été défini.'); return false; }
-        if (!paymentMethod) { e.preventDefault(); alert('❌ Veuillez sélectionner une méthode de paiement.'); return false; }
-        if (!paymentDate) { e.preventDefault(); alert('❌ Veuillez sélectionner une date de paiement.'); return false; }
+        if (!el('selected_student_id').value) return stop('Recherchez d\'abord l\'élève par son matricule.');
+        if (!selected().length) return stop('Cochez au moins une échéance à régler.');
+        if (!amount || amount <= 0) return stop('Le montant doit être supérieur à 0.');
+        if (amount > selectedTotal()) return stop('Le montant dépasse le reste dû des échéances cochées. Cochez les échéances suivantes pour un paiement par avance.');
+        if (!document.querySelector('select[name="payment_method"]').value) return stop('Veuillez sélectionner une méthode de paiement.');
+        if (!document.querySelector('input[name="payment_date"]').value) return stop('Veuillez sélectionner une date de paiement.');
 
         return true;
     });
 
-    // 8. Initialisation
+    // 6. Initialisation : élève pré-sélectionné ou saisie à retrouver
     document.addEventListener('DOMContentLoaded', function() {
-        filterClasses(); // Filtre au chargement si un cycle est déjà sélectionné (old input)
-        if (document.getElementById('class_id').value && document.getElementById('school_year_id').value) {
-            loadStudentsByClass();
+        if (prefill.student_id) {
+            loadStudent('student_id=' + prefill.student_id);
         }
     });
 </script>

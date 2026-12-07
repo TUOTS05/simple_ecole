@@ -9,15 +9,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Caisse commune de l'école : ouverte par un responsable (droit cash.manage), tous les
- * caissiers y encaissent les paiements de scolarité, puis elle est clôturée avec le comptage.
+ * Caisse commune de l'école, tenue par journée : ouverte par un responsable (droit cash.manage),
+ * tous les caissiers y encaissent les paiements de scolarité du jour, puis elle est clôturée avec
+ * le comptage. Une caisse par jour : la rouvrir le même jour reprend la caisse du jour.
  */
 class CashSessionController extends Controller
 {
     public function index()
     {
         $schoolId = (int) session('current_school_id');
-        $current = CashSession::openFor($schoolId)?->load('openedBy');
+        // Caisse non clôturée : celle du jour, ou celle d'une journée passée à clôturer d'abord.
+        $current = CashSession::unclosedFor($schoolId)?->load('openedBy');
+        $closedToday = $current ? null : CashSession::todayFor($schoolId);
 
         $history = CashSession::where('school_id', $schoolId)
             ->whereNotNull('closed_at')
@@ -32,7 +35,7 @@ class CashSessionController extends Controller
             ? $current->payments()->with('enrollment.student')->latest('id')->limit(20)->get()
             : collect();
 
-        return view('app.cash.index', compact('current', 'history', 'totals', 'recentPayments'));
+        return view('app.cash.index', compact('current', 'closedToday', 'history', 'totals', 'recentPayments'));
     }
 
     public function open(Request $request)
@@ -46,9 +49,25 @@ class CashSessionController extends Controller
         ]);
 
         // Verrou : deux ouvertures simultanées ne doivent pas créer deux caisses ouvertes.
-        $session = DB::transaction(function () use ($schoolId, $validated) {
-            if (CashSession::where('school_id', $schoolId)->whereNull('closed_at')->lockForUpdate()->exists()) {
+        $unclosed = null;
+        $reopened = false;
+        $session = DB::transaction(function () use ($schoolId, $validated, &$unclosed, &$reopened) {
+            $unclosed = CashSession::where('school_id', $schoolId)->whereNull('closed_at')->lockForUpdate()->first();
+            if ($unclosed) {
                 return null;
+            }
+
+            // Une seule caisse par jour : si celle du jour a déjà été clôturée, on la rouvre
+            // (son fond de caisse et ses encaissements sont conservés, le comptage est à refaire).
+            if ($session = CashSession::todayFor($schoolId)) {
+                $session->closed_at = null;
+                $session->closed_by = null;
+                $session->counted_cash = null;
+                $session->expected_cash = null;
+                $session->save();
+                $reopened = true;
+
+                return $session;
             }
 
             $session = new CashSession(['opening_float' => $validated['opening_float'] ?? 0]);
@@ -61,12 +80,22 @@ class CashSessionController extends Controller
         });
 
         if (! $session) {
-            return redirect()->route('app.cash.index')->with('error', 'La caisse est déjà ouverte.');
+            return redirect()->route('app.cash.index')->with('error', $unclosed->isStale()
+                ? 'La caisse du '.$unclosed->opened_at->format('d/m/Y')." n'est pas clôturée : clôturez-la avant d'ouvrir la caisse du jour."
+                : 'La caisse du jour est déjà ouverte.');
         }
 
-        ActivityLog::audit('cash.opened', 'Ouverture de la caisse (fond : '.number_format((float) $session->opening_float, 0, ',', ' ').' FCFA)', $session);
+        $day = $session->opened_at->format('d/m/Y');
 
-        return redirect()->route('app.cash.index')->with('success', 'Caisse ouverte : les paiements peuvent être encaissés.');
+        if ($reopened) {
+            ActivityLog::audit('cash.reopened', "Réouverture de la caisse du {$day}", $session);
+
+            return redirect()->route('app.cash.index')->with('success', 'Caisse du jour rouverte : les paiements peuvent de nouveau être encaissés.');
+        }
+
+        ActivityLog::audit('cash.opened', "Ouverture de la caisse du {$day} (fond : ".number_format((float) $session->opening_float, 0, ',', ' ').' FCFA)', $session);
+
+        return redirect()->route('app.cash.index')->with('success', 'Caisse du jour ouverte : les paiements peuvent être encaissés.');
     }
 
     public function close(Request $request, CashSession $cashSession)
@@ -94,7 +123,7 @@ class CashSessionController extends Controller
 
         $difference = $cashSession->difference();
         $fcfa = fn ($v) => number_format($v, 0, ',', ' ').' FCFA';
-        ActivityLog::audit('cash.closed', "Clôture de la caisse : attendu {$fcfa($expected)}, compté {$fcfa($validated['counted_cash'])}, écart {$fcfa($difference)}", $cashSession);
+        ActivityLog::audit('cash.closed', 'Clôture de la caisse du '.$cashSession->opened_at->format('d/m/Y')." : attendu {$fcfa($expected)}, compté {$fcfa($validated['counted_cash'])}, écart {$fcfa($difference)}", $cashSession);
 
         $message = 'Caisse clôturée. '.($difference == 0
             ? 'Aucun écart.'
