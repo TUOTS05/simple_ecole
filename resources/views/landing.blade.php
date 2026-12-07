@@ -142,6 +142,23 @@
             transform: translateX(0);
         }
 
+        .mobile-menu:not(.open) {
+            visibility: hidden;
+            transition: transform 0.3s ease, visibility 0s linear 0.3s;
+        }
+
+        .mobile-menu-overlay {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+        }
+
+        .mobile-menu-overlay.open {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.3s ease;
+        }
+
         /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
@@ -165,66 +182,74 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center space-x-2 flex-shrink-0 whitespace-nowrap">
                     <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-green-500 rounded-lg flex items-center justify-center">
                         <i class="fas fa-graduation-cap text-white text-xl"></i>
                     </div>
                     <span class="text-xl font-bold text-gray-900">Simple <span class="text-blue-600">Ecole</span></span>
                 </div>
 
-                <!-- Menu Desktop -->
-                <div class="hidden md:flex items-center space-x-8">
-                    <a href="#features" class="text-gray-600 hover:text-blue-600 transition font-medium">Fonctionnalités</a>
-                    <a href="#spaces" class="text-gray-600 hover:text-blue-600 transition font-medium">Espaces</a>
-                    <a href="#pricing" class="text-gray-600 hover:text-blue-600 transition font-medium">Tarifs</a>
-                    <a href="#contact" class="text-gray-600 hover:text-blue-600 transition font-medium">Contact</a>
+                <!-- Menu ordinateur (à partir de 1024 px ; en dessous, le menu passe dans le tiroir) -->
+                <div class="hidden lg:flex items-center gap-6 xl:gap-8">
+                    <a href="#features" class="text-gray-600 hover:text-blue-600 transition font-medium whitespace-nowrap">Fonctionnalités</a>
+                    <a href="#spaces" class="text-gray-600 hover:text-blue-600 transition font-medium whitespace-nowrap">Espaces</a>
+                    <a href="#pricing" class="text-gray-600 hover:text-blue-600 transition font-medium whitespace-nowrap">Tarifs</a>
+                    <a href="#contact" class="text-gray-600 hover:text-blue-600 transition font-medium whitespace-nowrap">Contact</a>
                 </div>
 
-                <!-- CTA -->
-                <div class="hidden md:flex items-center space-x-3">
-                    <a href="/login" class="text-gray-700 hover:text-blue-600 font-medium transition">Connexion</a>
-                    <a href="{{ route('demo.login') }}" class="relative group bg-white text-blue-600 hover:bg-gray-100 px-6 py-3 rounded-lg font-bold transition shadow-lg flex items-center justify-center">
+                <!-- Actions -->
+                <div class="hidden lg:flex items-center gap-3">
+                    <a href="/login" class="text-gray-700 hover:text-blue-600 font-medium transition whitespace-nowrap px-2">Connexion</a>
+                    {{-- Entre 1024 et 1280 px la place manque : la démo reste accessible par le bouton « Voir la démo » juste en dessous --}}
+                    <a href="{{ route('demo.login') }}" class="relative hidden xl:flex bg-white text-blue-600 border border-blue-200 hover:bg-blue-50 px-4 py-2 rounded-lg text-sm font-bold transition items-center whitespace-nowrap">
                         <i class="fas fa-play-circle mr-2"></i>
                         Démo en direct
-                        <!-- Badge explicatif -->
-                        <span class="absolute -top-2 -right-2 bg-yellow-400 text-yellow-900 text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm border border-white">
+                        <span class="absolute -top-3 -right-3 bg-yellow-400 text-yellow-900 text-[9px] leading-none font-black px-1.5 py-1 rounded-full shadow-sm border border-white">
                             SANDBOX
                         </span>
                     </a>
-                    <a href="{{ route('request-account') }}" class="bg-green-500 hover:bg-green-600 text-white px-8 py-4 rounded-lg font-bold transition shadow-lg flex items-center justify-center animate-pulse-glow">
+                    <a href="{{ route('request-account') }}" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow-md flex items-center whitespace-nowrap">
                         <i class="fas fa-building mr-2"></i>
                         Demander mon compte
                     </a>
                 </div>
-                <!-- Mobile Menu Button -->
-                <button id="mobile-menu-btn" class="md:hidden text-gray-700">
+
+                <!-- Bouton du menu (téléphone et tablette) -->
+                <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 -mr-2 rounded-lg text-gray-700 hover:bg-gray-100" aria-label="Ouvrir le menu" aria-controls="mobile-menu" aria-expanded="false">
                     <i class="fas fa-bars text-2xl"></i>
                 </button>
             </div>
         </div>
+    </nav>
 
-        <!-- Mobile Menu -->
-        <div id="mobile-menu" class="mobile-menu fixed top-0 right-0 h-full w-64 bg-white shadow-2xl md:hidden z-50">
-            <div class="p-6">
-                <button id="close-menu" class="absolute top-4 right-4 text-gray-700">
-                    <i class="fas fa-times text-2xl"></i>
-                </button>
-                <!-- Menu Mobile -->
-                <div class="mt-12 flex flex-col space-y-4">
-                    <a href="#features" class="text-gray-700 font-medium py-2">Fonctionnalités</a>
-                    <a href="#spaces" class="text-gray-700 font-medium py-2">Espaces</a>
-                    <a href="#pricing" class="text-gray-700 font-medium py-2">Tarifs</a>
-                    <a href="#contact" class="text-gray-700 font-medium py-2">Contact</a>
-                    <hr class="my-4">
-                    <a href="/login" class="text-gray-700 font-medium py-2">Connexion</a>
-                    <a href="{{ route('request-account') }}" target="_blank" class="bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-lg font-medium transition shadow-lg shadow-green-500/30">
-                        Demander mon compte
-                    </a>
-
-                </div>
+    <!-- Menu téléphone et tablette. Placé hors de la barre : son flou d'arrière-plan (backdrop-blur)
+         fait d'elle le repère des éléments « fixed », ce qui réduisait le tiroir à la hauteur de la barre. -->
+    <div id="mobile-menu-overlay" class="mobile-menu-overlay fixed inset-0 z-50 bg-black/50 lg:hidden" aria-hidden="true"></div>
+    <div id="mobile-menu" class="mobile-menu fixed inset-y-0 right-0 z-50 w-72 max-w-[85vw] bg-white shadow-2xl lg:hidden flex flex-col" role="dialog" aria-modal="true" aria-label="Menu">
+        <div class="flex items-center justify-between h-16 px-5 border-b border-gray-100 flex-shrink-0">
+            <span class="text-lg font-bold text-gray-900">Simple <span class="text-blue-600">Ecole</span></span>
+            <button id="close-menu" type="button" class="p-2 -mr-2 rounded-lg text-gray-700 hover:bg-gray-100" aria-label="Fermer le menu">
+                <i class="fas fa-times text-2xl"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 py-4">
+            <div class="flex flex-col divide-y divide-gray-100">
+                <a href="#features" class="flex items-center gap-3 py-3.5 text-gray-800 font-medium"><i class="fas fa-th-large w-5 text-blue-600"></i> Fonctionnalités</a>
+                <a href="#spaces" class="flex items-center gap-3 py-3.5 text-gray-800 font-medium"><i class="fas fa-users w-5 text-blue-600"></i> Espaces</a>
+                <a href="#pricing" class="flex items-center gap-3 py-3.5 text-gray-800 font-medium"><i class="fas fa-tags w-5 text-blue-600"></i> Tarifs</a>
+                <a href="#contact" class="flex items-center gap-3 py-3.5 text-gray-800 font-medium"><i class="fas fa-envelope w-5 text-blue-600"></i> Contact</a>
             </div>
         </div>
-    </nav>
+        <div class="px-5 py-5 border-t border-gray-100 flex flex-col gap-3 flex-shrink-0">
+            <a href="/login" class="text-center border border-gray-300 text-gray-800 hover:bg-gray-50 px-5 py-2.5 rounded-lg font-semibold transition">Connexion</a>
+            <a href="{{ route('demo.login') }}" class="text-center border border-blue-200 text-blue-600 hover:bg-blue-50 px-5 py-2.5 rounded-lg font-semibold transition">
+                <i class="fas fa-play-circle mr-2"></i>Démo en direct
+            </a>
+            <a href="{{ route('request-account') }}" class="text-center bg-green-500 hover:bg-green-600 text-white px-5 py-2.5 rounded-lg font-semibold transition shadow-md">
+                <i class="fas fa-building mr-2"></i>Demander mon compte
+            </a>
+        </div>
+    </div>
 
     <!-- ============ HERO SECTION ============ -->
     <section class="gradient-hero pt-24 pb-20 md:pt-32 md:pb-32 relative overflow-hidden">
@@ -1019,8 +1044,22 @@
         const closeMenu = document.getElementById('close-menu');
         const mobileMenu = document.getElementById('mobile-menu');
 
-        mobileMenuBtn.addEventListener('click', () => mobileMenu.classList.add('open'));
-        closeMenu.addEventListener('click', () => mobileMenu.classList.remove('open'));
+        const mobileMenuOverlay = document.getElementById('mobile-menu-overlay');
+
+        // Ouvre ou ferme le tiroir, son fond assombri, et bloque le défilement de la page derrière
+        function setMobileMenu(open) {
+            mobileMenu.classList.toggle('open', open);
+            mobileMenuOverlay.classList.toggle('open', open);
+            document.body.classList.toggle('overflow-hidden', open);
+            mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        mobileMenuBtn.addEventListener('click', () => setMobileMenu(true));
+        closeMenu.addEventListener('click', () => setMobileMenu(false));
+        mobileMenuOverlay.addEventListener('click', () => setMobileMenu(false));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setMobileMenu(false); });
+        // Repasser en grand écran avec le tiroir ouvert ne doit pas laisser la page bloquée
+        window.addEventListener('resize', () => { if (window.innerWidth >= 1024) setMobileMenu(false); });
 
         // Scroll reveal
         const reveals = document.querySelectorAll('.reveal');
@@ -1041,7 +1080,7 @@
                 const target = document.querySelector(this.getAttribute('href'));
                 if (target) {
                     e.preventDefault();
-                    mobileMenu.classList.remove('open');
+                    setMobileMenu(false);
                     target.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
