@@ -15,6 +15,7 @@
 @endpush
 
 @section('content')
+<div class="px-1 sm:px-0">
     
     <!-- En-tête -->
     <div class="mb-6">
@@ -53,55 +54,55 @@
     <!-- KPIs PRINCIPAUX -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
     
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 mb-8">
         
         <!-- Total Élèves -->
-        <div class="kpi-card bg-white rounded-lg shadow-lg p-6 border-l-4 border-primary">
-            <div class="flex items-center justify-between">
-                <div>
+        <div class="kpi-card bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-primary">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
                     <p class="text-sm text-gray-600 mb-1">Élèves actifs</p>
-                    <p class="text-3xl font-bold text-gray-800">{{ $totalStudents }}</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800">{{ $totalStudents }}</p>
                     <p class="text-xs text-gray-500 mt-1">{{ $totalClasses }} classes · {{ $enrollmentRate }}% inscrits</p>
                 </div>
-                <div class="text-5xl opacity-20">👨‍🎓</div>
+                <div class="hidden sm:block text-5xl opacity-20">👨‍🎓</div>
             </div>
         </div>
         
                 <!-- Nombre d'enseignants -->
-        <div class="kpi-card bg-white rounded-lg shadow-lg p-6 border-l-4 border-purple-500">
-            <div class="flex items-center justify-between">
-                <div>
+        <div class="kpi-card bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-purple-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
                     <p class="text-sm text-gray-600 mb-1">Enseignants</p>
-                    <p class="text-3xl font-bold text-gray-800">{{ $totalTeachers }}</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800">{{ $totalTeachers }}</p>
                     <p class="text-xs text-gray-500 mt-1">Personnel actif</p>
                 </div>
-                <div class="text-5xl opacity-20">👨‍🏫</div>
+                <div class="hidden sm:block text-5xl opacity-20">👨‍🏫</div>
             </div>
         </div>
         
         <!-- Taux de recouvrement -->
-        <div class="kpi-card bg-white rounded-lg shadow-lg p-6 border-l-4 border-secondary">
-            <div class="flex items-center justify-between">
-                <div>
+        <div class="kpi-card bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-secondary">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
                     <p class="text-sm text-gray-600 mb-1">Recouvrement</p>
-                    <p class="text-3xl font-bold text-gray-800">{{ $collectionRate }}%</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800">{{ $collectionRate }}%</p>
                     <p class="text-xs text-gray-500 mt-1">
                         {{ number_format($totalTuitionPaid / 1000000, 1) }}M / {{ number_format($totalTuitionExpected / 1000000, 1) }}M
                     </p>
                 </div>
-                <div class="text-5xl opacity-20">💰</div>
+                <div class="hidden sm:block text-5xl opacity-20">💰</div>
             </div>
         </div>
         
         <!-- Taux de présence -->
-        <div class="kpi-card bg-white rounded-lg shadow-lg p-6 border-l-4 border-green-500">
-            <div class="flex items-center justify-between">
-                <div>
+        <div class="kpi-card bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-green-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
                     <p class="text-sm text-gray-600 mb-1">Présence (7j)</p>
-                    <p class="text-3xl font-bold text-gray-800">{{ $attendanceRate }}%</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800">{{ $attendanceRate }}%</p>
                     <p class="text-xs text-gray-500 mt-1">{{ $presentCount }} présents</p>
                 </div>
-                <div class="text-5xl opacity-20">✅</div>
+                <div class="hidden sm:block text-5xl opacity-20">✅</div>
             </div>
         </div>
         
@@ -328,6 +329,7 @@
         </div>
     </div>
 
+</div>
 @endsection
 
 @push('scripts')

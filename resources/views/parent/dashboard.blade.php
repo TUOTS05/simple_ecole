@@ -4,7 +4,7 @@
 @section('page_title', 'Tableau de bord')
 
 @section('content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<div class="max-w-7xl mx-auto px-1 sm:px-6 lg:px-8 py-1 sm:py-6">
     
     <!-- En-tête accueillant -->
     <div class="bg-gradient-to-r from-primary to-primary-dark rounded-xl shadow-md p-6 mb-8 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

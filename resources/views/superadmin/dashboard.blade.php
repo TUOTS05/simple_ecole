@@ -4,72 +4,72 @@
 @section('page_title', 'Tableau de bord Super Admin')
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6 px-1 sm:px-0">
 
     {{-- ═══════════════════════════════════════════════════════════════ --}}
     {{-- SECTION 1 : CARTES DE STATISTIQUES PRINCIPALES --}}
     {{-- ═══════════════════════════════════════════════════════════════ --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         
         {{-- Total Écoles --}}
-        <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-blue-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-500 uppercase">Total Écoles</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ $totalSchools }}</p>
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-gray-500 uppercase">Total Écoles</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-2">{{ $totalSchools }}</p>
                     <p class="text-xs text-gray-500 mt-1">
                         <span class="text-green-600 font-semibold">{{ $activeSchools }}</span> actives
                     </p>
                 </div>
-                <div class="bg-blue-100 rounded-full p-4">
+                <div class="bg-blue-100 rounded-full p-4 hidden sm:block">
                     <span class="text-3xl"></span>
                 </div>
             </div>
         </div>
 
         {{-- Contrats Actifs --}}
-        <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-green-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-500 uppercase">Contrats Actifs</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ $activeContracts }}</p>
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-green-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-gray-500 uppercase">Contrats Actifs</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-2">{{ $activeContracts }}</p>
                     <p class="text-xs text-gray-500 mt-1">
                         Sur {{ $totalContracts }} total
                     </p>
                 </div>
-                <div class="bg-green-100 rounded-full p-4">
+                <div class="bg-green-100 rounded-full p-4 hidden sm:block">
                     <span class="text-3xl"></span>
                 </div>
             </div>
         </div>
 
         {{-- Revenus Totaux --}}
-        <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-yellow-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-500 uppercase">Revenus Totaux</p>
-                    <p class="text-2xl font-bold text-gray-900 mt-2">{{ number_format($totalRevenue, 0, ',', ' ') }} FCFA</p>
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-gray-500 uppercase">Revenus Totaux</p>
+                    <p class="text-lg sm:text-2xl font-bold text-gray-900 mt-2 break-words">{{ number_format($totalRevenue, 0, ',', ' ') }} FCFA</p>
                     <p class="text-xs text-gray-500 mt-1">
                         Ce mois : <span class="text-green-600 font-semibold">{{ number_format($monthlyRevenue, 0, ',', ' ') }} FCFA</span>
                     </p>
                 </div>
-                <div class="bg-yellow-100 rounded-full p-4">
+                <div class="bg-yellow-100 rounded-full p-4 hidden sm:block">
                     <span class="text-3xl"></span>
                 </div>
             </div>
         </div>
 
         {{-- Alertes --}}
-        <div class="bg-white rounded-lg shadow-lg p-6 border-l-4 border-red-500">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-500 uppercase">À Renouveler</p>
-                    <p class="text-3xl font-bold text-gray-900 mt-2">{{ $expiringSoon->count() }}</p>
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6 border-l-4 border-red-500">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-medium text-gray-500 uppercase">À Renouveler</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-900 mt-2">{{ $expiringSoon->count() }}</p>
                     <p class="text-xs text-gray-500 mt-1">
                         Dans les 30 jours
                     </p>
                 </div>
-                <div class="bg-red-100 rounded-full p-4">
+                <div class="bg-red-100 rounded-full p-4 hidden sm:block">
                     <span class="text-3xl"></span>
                 </div>
             </div>
