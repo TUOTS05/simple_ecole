@@ -56,7 +56,7 @@
                         Ouverte à {{ $current->opened_at->format('H:i') }}
                         par {{ trim(($current->openedBy->first_name ?? '').' '.($current->openedBy->last_name ?? '')) ?: ($current->openedBy->name ?? '—') }}
                     </p>
-                    <p class="text-sm text-gray-600">Fond de caisse : <strong>{{ $fcfa($current->opening_float) }}</strong></p>
+                    <p class="text-sm text-gray-600">Solde initial : <strong>{{ $fcfa($current->opening_float) }}</strong></p>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 lg:max-w-2xl">
                     @foreach($methods as $key => $label)
@@ -69,7 +69,7 @@
             </div>
 
             <div class="mt-4 bg-blue-50 rounded-lg p-4 text-sm text-blue-900">
-                Espèces attendues dans la caisse (fond + encaissements en espèces) :
+                Espèces attendues dans la caisse (solde initial + encaissements en espèces) :
                 <strong class="whitespace-nowrap">{{ $fcfa($current->expectedCash()) }}</strong>
             </div>
 
@@ -130,17 +130,24 @@
             @endif
 
             @can('cash.manage')
-                <form action="{{ route('app.cash.open') }}" method="POST" class="mt-6 flex flex-col sm:flex-row sm:items-end gap-4">
+                <form action="{{ route('app.cash.open') }}" method="POST" class="mt-6 flex flex-col sm:flex-row sm:items-start gap-4">
                     @csrf
                     @if($closedToday)
                         <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition">🔓 Rouvrir la caisse du jour</button>
                     @else
                     <div>
-                        <label for="opening_float" class="block text-sm font-semibold text-gray-700 mb-1.5">Fond de caisse (FCFA)</label>
-                        <input type="number" name="opening_float" id="opening_float" min="0" step="1" value="{{ old('opening_float', 0) }}"
+                        <label for="opening_float" class="block text-sm font-semibold text-gray-700 mb-1.5">Solde initial (FCFA)</label>
+                        <input type="number" name="opening_float" id="opening_float" min="0" step="1" value="{{ old('opening_float', (int) round((float) ($previous->counted_cash ?? 0))) }}"
                                class="w-full sm:w-56 px-4 py-2.5 border border-gray-300 rounded-lg text-base focus:ring-2 focus:ring-primary">
+                        <p class="text-xs text-gray-500 mt-1.5">
+                            @if($previous)
+                                Espèces comptées à la clôture du {{ $previous->opened_at->format('d/m/Y') }} : <strong class="whitespace-nowrap">{{ $fcfa($previous->counted_cash) }}</strong>. Corrigez si le tiroir contient un autre montant.
+                            @else
+                                Espèces présentes dans le tiroir à l'ouverture.
+                            @endif
+                        </p>
                     </div>
-                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition">🔓 Ouvrir la caisse du jour</button>
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-semibold transition sm:mt-7">🔓 Ouvrir la caisse du jour</button>
                     @endif
                 </form>
             @else
@@ -158,6 +165,7 @@
                         <th class="text-left py-2 px-4 text-gray-600">Journée</th>
                         <th class="text-left py-2 px-4 text-gray-600">Ouverture</th>
                         <th class="text-left py-2 px-4 text-gray-600">Clôture</th>
+                        <th class="text-right py-2 px-4 text-gray-600">Solde initial</th>
                         <th class="text-right py-2 px-4 text-gray-600">Paiements</th>
                         <th class="text-right py-2 px-4 text-gray-600">Total encaissé</th>
                         <th class="text-right py-2 px-4 text-gray-600">Espèces attendues</th>
@@ -174,6 +182,7 @@
                             <td class="py-2 px-4 whitespace-nowrap">{{ $session->closed_at->isSameDay($session->opened_at) ? $session->closed_at->format('H:i') : $session->closed_at->format('d/m/Y H:i') }}<span class="block text-xs text-gray-500">{{ $session->closedBy->first_name ?? '' }} {{ $session->closedBy->last_name ?? '' }}</span>
                                 @if($session->closing_notes)<span class="block text-xs text-gray-600 italic">{{ $session->closing_notes }}</span>@endif
                             </td>
+                            <td class="py-2 px-4 text-right whitespace-nowrap">{{ $fcfa($session->opening_float) }}</td>
                             <td class="py-2 px-4 text-right">{{ $session->payments_count }}</td>
                             <td class="py-2 px-4 text-right whitespace-nowrap">{{ $fcfa($session->payments_sum_amount ?? 0) }}</td>
                             <td class="py-2 px-4 text-right whitespace-nowrap">{{ $fcfa($session->expected_cash) }}</td>
@@ -183,7 +192,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="py-6 text-center text-gray-500">Aucune journée clôturée.</td></tr>
+                        <tr><td colspan="9" class="py-6 text-center text-gray-500">Aucune journée clôturée.</td></tr>
                     @endforelse
                 </tbody>
             </table>

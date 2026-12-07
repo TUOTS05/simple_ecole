@@ -30,12 +30,15 @@ class CashSessionController extends Controller
             ->latest('opened_at')
             ->paginate(15);
 
+        // Solde initial proposé à l'ouverture : les espèces comptées à la dernière clôture.
+        $previous = $current || $closedToday ? null : CashSession::lastClosedFor($schoolId);
+
         $totals = $current?->totalsByMethod() ?? [];
         $recentPayments = $current
             ? $current->payments()->with('enrollment.student')->latest('id')->limit(20)->get()
             : collect();
 
-        return view('app.cash.index', compact('current', 'closedToday', 'history', 'totals', 'recentPayments'));
+        return view('app.cash.index', compact('current', 'closedToday', 'previous', 'history', 'totals', 'recentPayments'));
     }
 
     public function open(Request $request)
@@ -45,13 +48,14 @@ class CashSessionController extends Controller
         $validated = $request->validate([
             'opening_float' => 'nullable|numeric|min:0',
         ], [
-            'opening_float.min' => 'Le fond de caisse ne peut pas être négatif.',
+            'opening_float.min' => 'Le solde initial ne peut pas être négatif.',
         ]);
 
         // Verrou : deux ouvertures simultanées ne doivent pas créer deux caisses ouvertes.
         $unclosed = null;
         $reopened = false;
-        $session = DB::transaction(function () use ($schoolId, $validated, &$unclosed, &$reopened) {
+        $carried = null;
+        $session = DB::transaction(function () use ($schoolId, $validated, &$unclosed, &$reopened, &$carried) {
             $unclosed = CashSession::where('school_id', $schoolId)->whereNull('closed_at')->lockForUpdate()->first();
             if ($unclosed) {
                 return null;
@@ -70,7 +74,12 @@ class CashSessionController extends Controller
                 return $session;
             }
 
-            $session = new CashSession(['opening_float' => $validated['opening_float'] ?? 0]);
+            // Solde initial : ce qui est réellement dans le tiroir à l'ouverture. À défaut de saisie,
+            // on reprend les espèces comptées à la dernière clôture.
+            $previous = CashSession::lastClosedFor($schoolId);
+            $carried = $previous ? (float) $previous->counted_cash : null;
+
+            $session = new CashSession(['opening_float' => $validated['opening_float'] ?? $carried ?? 0]);
             $session->school_id = $schoolId;
             $session->opened_by = auth()->id();
             $session->opened_at = now();
@@ -93,7 +102,12 @@ class CashSessionController extends Controller
             return redirect()->route('app.cash.index')->with('success', 'Caisse du jour rouverte : les paiements peuvent de nouveau être encaissés.');
         }
 
-        ActivityLog::audit('cash.opened', "Ouverture de la caisse du {$day} (fond : ".number_format((float) $session->opening_float, 0, ',', ' ').' FCFA)', $session);
+        $fcfa = fn ($v) => number_format((float) $v, 0, ',', ' ').' FCFA';
+        // Un solde initial différent du dernier comptage (dépôt en banque, retrait…) est tracé.
+        $gap = $carried !== null && abs((float) $session->opening_float - $carried) >= 0.01
+            ? ", solde de la dernière clôture : {$fcfa($carried)}"
+            : '';
+        ActivityLog::audit('cash.opened', "Ouverture de la caisse du {$day} (solde initial : {$fcfa($session->opening_float)}{$gap})", $session);
 
         return redirect()->route('app.cash.index')->with('success', 'Caisse du jour ouverte : les paiements peuvent être encaissés.');
     }

@@ -54,6 +54,15 @@ class CashSession extends Model
         return static::where('school_id', $schoolId)->whereDate('opened_at', today())->latest('opened_at')->first();
     }
 
+    /**
+     * Dernière caisse clôturée de l'école : son comptage est le solde laissé dans le tiroir, donc
+     * le solde initial proposé à l'ouverture suivante.
+     */
+    public static function lastClosedFor(int $schoolId): ?self
+    {
+        return static::where('school_id', $schoolId)->whereNotNull('closed_at')->latest('closed_at')->first();
+    }
+
     /** Motif affiché quand aucun paiement ne peut être encaissé (null si la caisse du jour est ouverte). */
     public static function blockedReason(int $schoolId): ?string
     {
@@ -105,7 +114,7 @@ class CashSession extends Model
             ->all();
     }
 
-    /** Espèces attendues dans le tiroir : fond de caisse + encaissements en espèces. */
+    /** Espèces attendues dans le tiroir : solde initial + encaissements en espèces. */
     public function expectedCash(): float
     {
         return (float) $this->opening_float + ($this->totalsByMethod()['cash'] ?? 0);

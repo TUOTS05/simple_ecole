@@ -377,6 +377,35 @@ class SuggestionsMBTest extends TestCase
         $this->assertTrue(ActivityLog::where('action', 'cash.reopened')->exists());
     }
 
+    public function test_cash_opening_takes_the_initial_balance_from_the_last_closing(): void
+    {
+        // Première caisse de l'école : aucun solde à reprendre
+        $this->actingAs($this->admin)->get(route('app.cash.index'))->assertOk()
+            ->assertSee('Solde initial (FCFA)')->assertSee("Espèces présentes dans le tiroir à l'ouverture.", false);
+        $first = $this->openCash($this->admin);
+        $this->actingAs($this->admin)->post(route('app.cash.close', $first), ['counted_cash' => 7500]);
+
+        // Le lendemain : le comptage de la veille est proposé comme solde initial…
+        Carbon::setTestNow('2026-12-06 08:00:00');
+        $this->actingAs($this->admin)->get(route('app.cash.index'))->assertOk()
+            ->assertSee('Espèces comptées à la clôture du 05/12/2026')->assertSee('value="7500"', false);
+
+        // … et repris tel quel si rien n'est saisi
+        $this->actingAs($this->admin)->post(route('app.cash.open'))->assertSessionHas('success');
+        $second = CashSession::openFor($this->school->id);
+        $this->assertEquals(7500, $second->opening_float);
+        $this->assertEquals(7500, $second->expectedCash());
+        $this->actingAs($this->admin)->get(route('app.cash.index'))->assertOk()->assertSee('Solde initial :');
+        $this->actingAs($this->admin)->post(route('app.cash.close', $second), ['counted_cash' => 7500]);
+
+        // Un solde initial corrigé (dépôt en banque…) est accepté, et l'écart est tracé
+        Carbon::setTestNow('2026-12-07 08:00:00');
+        $this->actingAs($this->admin)->post(route('app.cash.open'), ['opening_float' => 1000])->assertSessionHas('success');
+        $this->assertEquals(1000, CashSession::openFor($this->school->id)->opening_float);
+        $log = ActivityLog::where('action', 'cash.opened')->latest('id')->firstOrFail();
+        $this->assertStringContainsString('solde initial : 1 000 FCFA, solde de la dernière clôture : 7 500 FCFA', $log->description);
+    }
+
     // ── Inscriptions par période ─────────────────────────────────────────────
 
     public function test_enrollments_can_be_listed_and_exported_for_a_period(): void
