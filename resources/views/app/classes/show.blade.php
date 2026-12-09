@@ -86,7 +86,7 @@
                                     </span>
                                 </td>
                                 <td class="py-3 px-4 font-semibold">
-                                    {{ $student->last_name }} {{ $student->first_name }}
+                                    <span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span>
                                 </td>
                                 <td class="py-3 px-4">
                                     {{ $student->gender === 'M' ? '👦 Garçon' : '👧 Fille' }}

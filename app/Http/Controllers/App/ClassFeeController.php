@@ -17,7 +17,7 @@ class ClassFeeController extends Controller
 
         $classes = SchoolClass::where('school_id', $schoolId)
             ->orderBy('name')
-            ->get();
+            ->paginate(20);
 
         return view('app.class-fees.index', compact('classes'));
     }

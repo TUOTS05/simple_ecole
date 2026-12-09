@@ -37,7 +37,7 @@
                 @foreach($children as $child)
                 @php $signature = $signatures->get($child->id); @endphp
                 <tr>
-                    <td class="py-2 px-3">{{ $child->last_name }} {{ $child->first_name }}</td>
+                    <td class="py-2 px-3"><span class="{{ $child?->gender_class }}">{{ $child->last_name }} {{ $child->first_name }}</span></td>
                     <td class="py-2 px-3">
                         @if($signature)
                         <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $signature->decision === 'accepted' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">{{ $signature->decision_label }}</span>

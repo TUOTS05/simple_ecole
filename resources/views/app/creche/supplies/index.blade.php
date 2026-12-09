@@ -21,7 +21,7 @@
     </div>
     @endif
 
-    <h1 class="text-xl font-bold text-gray-900">🧺 Fournitures de {{ $student->first_name }} {{ $student->last_name }}</h1>
+    <h1 class="text-xl font-bold text-gray-900">🧺 Fournitures de <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
 
     @forelse($supplies as $supply)
     <div class="bg-white rounded-lg shadow-sm border {{ $supply->isLow() ? 'border-red-300' : 'border-gray-100' }} p-4" x-data="{ panel: null }">

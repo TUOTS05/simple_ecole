@@ -62,7 +62,7 @@
             <div>
                 <p class="text-sm text-gray-600 uppercase">Nom et Prénoms</p>
                 <p class="font-bold text-lg">
-                    {{ strtoupper($reportCard->student->last_name) }} {{ $reportCard->student->first_name }}
+                    <span class="{{ $reportCard?->student?->gender_class }}">{{ strtoupper($reportCard->student->last_name) }} {{ $reportCard->student->first_name }}</span>
                 </p>
             </div>
             <div>

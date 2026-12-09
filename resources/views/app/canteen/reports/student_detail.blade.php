@@ -10,7 +10,7 @@
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">
-                {{ strtoupper($student->last_name) }} {{ $student->first_name }}
+                <span class="{{ $student?->gender_class }}">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</span>
             </h2>
             <p class="text-sm text-gray-500">
                 Matricule : <span class="font-mono font-medium">{{ $student->matricule }}</span> | 

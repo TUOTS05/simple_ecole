@@ -83,7 +83,7 @@
                             </div>
                             <div>
                                 <h3 class="text-lg font-bold text-gray-800 leading-tight">
-                                    {{ $student->first_name }} {{ $student->last_name }}
+                                    <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span>
                                 </h3>
                                 @if($schoolClass)
                                     <span class="inline-flex items-center gap-1 text-xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full mt-1.5">

@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <h1 class="text-2xl font-bold text-gray-900">{{ $student->first_name }} {{ $student->last_name }}</h1>
+    <h1 class="text-2xl font-bold text-gray-900"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
 
     @if(session('success'))
     <div class="bg-green-100 border-l-4 border-green-500 text-green-700 px-4 py-3 rounded-lg">{{ session('success') }}</div>

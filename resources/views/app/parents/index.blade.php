@@ -72,7 +72,7 @@
                         <td class="px-6 py-4">
                             @forelse($parentUser->children as $child)
                             <span class="inline-block bg-blue-50 text-blue-700 text-xs font-medium px-2.5 py-1 rounded-full mr-1 mb-1">
-                                {{ $child->first_name }} {{ strtoupper($child->last_name) }}
+                                <span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ strtoupper($child->last_name) }}</span>
                                 @if($child->classes->isNotEmpty())
                                     · {{ $child->classes->first()->name }}
                                 @endif

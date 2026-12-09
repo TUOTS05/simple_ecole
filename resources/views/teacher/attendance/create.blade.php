@@ -106,7 +106,7 @@
                                 <tr class="border-b border-gray-100 hover:bg-gray-50 transition"
                                     data-student-id="{{ $student->id }}">
                                     <td class="py-3 px-4">
-                                        <div class="font-semibold text-gray-800">{{ $student->last_name }} {{ $student->first_name }}</div>
+                                        <div class="font-semibold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></div>
                                         <div class="text-xs text-gray-500 font-mono">{{ $student->matricule ?? 'N/A' }}</div>
                                     </td>
                                     <td class="py-3 px-4 text-center"><input type="radio" name="attendances[{{ $student->id }}][status]" value="present" {{ $currentStatus === 'present' ? 'checked' : '' }} class="w-5 h-5 text-green-600 focus:ring-green-500 cursor-pointer"></td>

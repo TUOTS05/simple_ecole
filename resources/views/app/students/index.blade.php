@@ -122,7 +122,7 @@
                                 <div class="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold mr-3">
                                     {{ strtoupper(substr($student->first_name, 0, 1)) }}{{ strtoupper(substr($student->last_name, 0, 1)) }}
                                 </div>
-                                <div class="text-sm font-semibold text-gray-900">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</div>
+                                <div class="text-sm font-semibold text-gray-900"><span class="{{ $student?->gender_class }}">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</span></div>
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">

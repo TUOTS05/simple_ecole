@@ -192,7 +192,7 @@
                     <tr class="border-b border-gray-100 hover:bg-gray-50">
                         <td class="py-3 px-4 text-sm">{{ $payment->payment_date->format('d/m/Y') }}</td>
                         <td class="py-3 px-4 font-semibold">
-                            {{ $payment->enrollment->student->last_name }} {{ $payment->enrollment->student->first_name }}
+                            <span class="{{ $payment?->enrollment?->student?->gender_class }}">{{ $payment->enrollment->student->last_name }} {{ $payment->enrollment->student->first_name }}</span>
                         </td>
                         <td class="py-3 px-4 text-sm">{{ $payment->enrollment->schoolClass->name ?? '—' }}</td>
                         <td class="py-3 px-4">

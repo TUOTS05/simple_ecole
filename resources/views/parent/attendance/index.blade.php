@@ -9,7 +9,7 @@
     <!-- En-tête et Sélecteur d'enfant -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800">Présences de {{ $student->first_name }} {{ $student->last_name }}</h1>
+            <h1 class="text-2xl font-bold text-gray-800">Présences de <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
             <p class="text-gray-600 text-sm mt-1">Classe : <span class="font-semibold text-primary">{{ $schoolClassName }}</span></p>
         </div>
         
@@ -79,7 +79,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-                @forelse($attendances as $attendance)
+                @forelse($attendanceList as $attendance)
                 <tr class="hover:bg-gray-50 transition">
                     <td class="py-3 px-4 text-sm font-medium text-gray-800">
                         {{ \Carbon\Carbon::parse($attendance->date)->translatedFormat('l d F Y') }}
@@ -112,5 +112,6 @@
             </tbody>
         </table>
     </div>
+    <div class="px-4 py-3">{{ $attendanceList->links() }}</div>
 </div>
 @endsection

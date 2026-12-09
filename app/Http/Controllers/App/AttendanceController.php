@@ -100,7 +100,7 @@ class AttendanceController extends Controller
         $query = Attendance::where('school_id', $schoolId)
             ->where('date', $date)
             ->with(['student.classes', 'markedBy'])
-            ->orderBy('status', 'desc');
+            ->orderByStudentName();
 
         if (Schema::hasColumn('attendances', 'period')) {
             $query->orderBy('period');

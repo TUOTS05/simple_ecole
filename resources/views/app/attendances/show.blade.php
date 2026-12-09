@@ -29,7 +29,7 @@
                         @php $attendance = $records->first(); @endphp
                         <tr class="border-b border-gray-100 hover:bg-gray-50 {{ $attendance->isAbsent() ? 'bg-red-50' : '' }}">
                             <td class="py-3 px-4">
-                                <div class="font-semibold">{{ $attendance->student->last_name }} {{ $attendance->student->first_name }}</div>
+                                <div class="font-semibold"><span class="{{ $attendance?->student?->gender_class }}">{{ $attendance->student->last_name }} {{ $attendance->student->first_name }}</span></div>
                                 <div class="text-xs text-gray-500 font-mono">{{ $attendance->student->matricule }}</div>
                             </td>
                             <td class="py-3 px-4 text-sm">

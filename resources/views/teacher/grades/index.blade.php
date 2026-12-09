@@ -116,7 +116,7 @@
                                 @endphp
                                 <tr class="hover:bg-gray-50 transition">
                                     <td class="px-6 py-4 font-mono text-sm text-gray-600">{{ $student->matricule ?? 'N/A' }}</td>
-                                    <td class="px-6 py-4 font-semibold text-gray-800">{{ $student->last_name }} {{ $student->first_name }}</td>
+                                    <td class="px-6 py-4 font-semibold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></td>
                                     <td class="px-6 py-4 text-center">
                                         <input type="number" name="grades[{{ $student->id }}][score]" value="{{ $currentScore }}" 
                                                step="0.5" min="0" max="20" 

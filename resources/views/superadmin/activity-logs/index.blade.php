@@ -84,6 +84,7 @@
                 </tbody>
             </table>
         </div>
+        <div class="px-4 py-3">{{ $logs->links() }}</div>
     </div>
 </div>
 @endsection

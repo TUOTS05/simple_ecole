@@ -70,7 +70,7 @@
                     @php $existing = $student->crecheAttendances->first(); @endphp
                     <tr>
                         <td class="py-2 px-3">
-                            {{ $student->last_name }} {{ $student->first_name }}
+                            <span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span>
                             <div class="flex flex-wrap gap-1 mt-1">
                                 @if($existing?->is_late)<span class="px-1.5 py-0.5 text-xs rounded bg-yellow-100 text-yellow-800">Arrivée en retard</span>@endif
                                 @if($existing?->late_pickup)<span class="px-1.5 py-0.5 text-xs rounded bg-orange-100 text-orange-800">Récupéré après la fermeture</span>@endif

@@ -18,7 +18,7 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                     <p class="text-sm text-gray-600">Élève</p>
-                    <p class="font-bold text-lg">{{ $reportCard->student->last_name }} {{ $reportCard->student->first_name }}</p>
+                    <p class="font-bold text-lg"><span class="{{ $reportCard?->student?->gender_class }}">{{ $reportCard->student->last_name }} {{ $reportCard->student->first_name }}</span></p>
                 </div>
                 <div>
                     <p class="text-sm text-gray-600">Classe</p>

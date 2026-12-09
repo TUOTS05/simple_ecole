@@ -16,7 +16,7 @@
 
         <div class="border border-gray-200 rounded-lg p-4 mb-6 text-sm space-y-2">
             <div class="flex justify-between"><span class="text-gray-500">Service</span><span class="font-semibold text-gray-800">{{ $onlinePayment->subscription->extra->name }}</span></div>
-            <div class="flex justify-between"><span class="text-gray-500">Élève</span><span class="font-semibold text-gray-800">{{ $student->first_name }} {{ $student->last_name }}</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Élève</span><span class="font-semibold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></span></div>
             <div class="flex justify-between"><span class="text-gray-500">Référence</span><span class="font-mono text-xs text-gray-600">{{ $onlinePayment->transaction_id }}</span></div>
             <div class="flex justify-between border-t border-gray-100 pt-2 mt-2"><span class="text-gray-700 font-semibold">Montant</span><span class="font-bold text-primary text-lg">{{ number_format($onlinePayment->amount, 0, ',', ' ') }} FCFA</span></div>
         </div>

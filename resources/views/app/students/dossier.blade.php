@@ -26,7 +26,7 @@
             </div>
             <div class="flex-1">
                 <h1 class="text-3xl font-bold text-gray-800 mb-2">
-                    {{ $student->first_name }} {{ $student->last_name }}
+                    <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span>
                 </h1>
                 <p class="text-gray-600 mb-2">
                     Matricule : <span class="font-mono font-bold text-primary">{{ $student->matricule }}</span>

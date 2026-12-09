@@ -120,7 +120,7 @@
                 @forelse($reportCards as $card)
                 <tr class="border-b border-gray-100 hover:bg-gray-50">
                     <td class="py-3 px-4 font-semibold">
-                        {{ $card->student->last_name }} {{ $card->student->first_name }}
+                        <span class="{{ $card?->student?->gender_class }}">{{ $card->student->last_name }} {{ $card->student->first_name }}</span>
                     </td>
                     <td class="py-3 px-4 text-sm">{{ $card->schoolClass->name ?? 'N/A' }}</td>
                     <td class="py-3 px-4">

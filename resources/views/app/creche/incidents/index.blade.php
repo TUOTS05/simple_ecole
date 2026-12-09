@@ -56,7 +56,7 @@
         <a href="{{ route('app.creche.incidents.show', $incident) }}" class="block p-4 hover:bg-gray-50">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <span class="font-semibold text-gray-900">{{ $incident->student?->first_name }} {{ $incident->student?->last_name }}</span>
+                    <span class="font-semibold text-gray-900"><span class="{{ $incident?->student?->gender_class }}">{{ $incident->student?->first_name }} {{ $incident->student?->last_name }}</span></span>
                     <span class="text-gray-500">· {{ $incident->type_label }}</span>
                     @if($incident->schoolClass)<span class="text-gray-400 text-sm">· {{ $incident->schoolClass->name }}</span>@endif
                 </div>

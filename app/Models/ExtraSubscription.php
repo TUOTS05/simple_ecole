@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Traits\OrdersByStudentName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExtraSubscription extends Model
 {
+    use OrdersByStudentName;
     protected $fillable = [
         'school_id', 'student_id', 'extra_id', 'extra_tarif_id', 'school_year_id',
         'total_amount', 'paid_amount', 'remaining_amount', 'status',

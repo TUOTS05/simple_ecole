@@ -69,7 +69,7 @@ class EnrollmentController extends Controller
             });
         }
 
-        return $query->orderBy('enrollment_date', 'desc');
+        return $query->orderByStudentName();
     }
 
     public function index(Request $request)

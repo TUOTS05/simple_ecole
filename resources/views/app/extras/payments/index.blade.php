@@ -109,7 +109,7 @@
                 @forelse($payments as $payment)
                 <tr class="hover:bg-gray-50 transition">
                     <td class="py-3 px-4 text-sm text-gray-600">{{ $payment->payment_date->format('d/m/Y') }}</td>
-                    <td class="py-3 px-4 font-medium text-gray-800">{{ $payment->subscription->student->last_name }} {{ $payment->subscription->student->first_name }}</td>
+                    <td class="py-3 px-4 font-medium text-gray-800"><span class="{{ $payment?->subscription?->student?->gender_class }}">{{ $payment->subscription->student->last_name }} {{ $payment->subscription->student->first_name }}</span></td>
                     <td class="py-3 px-4 text-sm text-gray-600">{{ $payment->subscription->extra->name }}</td>
                     <td class="py-3 px-4 text-right font-semibold text-primary">{{ number_format($payment->amount, 0, ',', ' ') }} FCFA</td>
                     <td class="py-3 px-4 text-sm text-gray-600">{{ ucfirst($payment->payment_method) }}</td>

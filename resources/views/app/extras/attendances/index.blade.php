@@ -63,7 +63,7 @@
                     @php $existing = $sub->attendances->first(); @endphp
                     <tr>
                         <td class="py-2 px-3">
-                            {{ $sub->student->last_name }} {{ $sub->student->first_name }}
+                            <span class="{{ $sub?->student?->gender_class }}">{{ $sub->student->last_name }} {{ $sub->student->first_name }}</span>
                             @if($sub->student->dietary_restrictions)
                             <div class="text-xs text-orange-600">⚠️ {{ $sub->student->dietary_restrictions }}</div>
                             @endif

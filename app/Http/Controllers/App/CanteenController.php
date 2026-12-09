@@ -218,7 +218,7 @@ class CanteenController extends Controller
             $query->whereHas('canteenRate', fn ($q) => $q->where('school_class_id', $classId));
         }
 
-        $subscriptions = $query->get();
+        $subscriptions = $query->orderByStudentName()->paginate(20)->withQueryString();
         $classes = SchoolClass::where('school_id', $schoolId)->orderBy('name')->get();
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
 
@@ -510,7 +510,7 @@ class CanteenController extends Controller
             $student->payment_rate = $total > 0 ? round(($paye / $total) * 100, 1) : 0;
 
             return $student;
-        })->sortBy('last_name')->sortBy('first_name');
+        })->sortBy([['last_name', 'asc'], ['first_name', 'asc']])->values();
 
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
 

@@ -427,7 +427,7 @@ class ExtraController extends Controller
             $query->where('status', $status);
         }
 
-        $subscriptions = $query->orderByDesc('created_at')->get();
+        $subscriptions = $query->orderByStudentName()->paginate(20)->withQueryString();
 
         $extras = Extra::where('school_id', $schoolId)->orderBy('name')->get();
         $schoolYears = SchoolYear::orderBy('start_date', 'desc')->get();
@@ -961,8 +961,8 @@ class ExtraController extends Controller
         }
 
         $subscriptions = $query->orderBy('extra_id')
-            ->get()
-            ->sortBy(fn ($s) => $s->student->last_name.$s->student->first_name);
+            ->orderByStudentName()
+            ->get();
 
         $school = School::find($schoolId);
         $schoolYear = SchoolYear::find($schoolYearId);

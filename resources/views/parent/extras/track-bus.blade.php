@@ -9,7 +9,7 @@
     <div class="flex items-center justify-between">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">📍 Suivi du bus</h1>
-            <p class="text-sm text-gray-500">{{ $subscription->extra->name }} — {{ $student->first_name }} {{ $student->last_name }}</p>
+            <p class="text-sm text-gray-500">{{ $subscription->extra->name }} — <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></p>
         </div>
         <a href="{{ route('parent.extras.index', $student->id) }}" class="text-primary hover:underline text-sm font-semibold">← Mes extras</a>
     </div>

@@ -97,7 +97,7 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         @if($notification->student)
-                            {{ $notification->student->first_name }} {{ $notification->student->last_name }}
+                            <span class="{{ $notification?->student?->gender_class }}">{{ $notification->student->first_name }} {{ $notification->student->last_name }}</span>
                         @else
                             <span class="text-gray-400">N/A</span>
                         @endif

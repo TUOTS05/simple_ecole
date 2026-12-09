@@ -47,7 +47,7 @@ class ReportCardController extends Controller
         }
 
         // 3. Trier et paginer les résultats
-        $reportCards = $query->orderBy('created_at', 'desc')->paginate(15);
+        $reportCards = $query->orderByStudentName()->orderBy('created_at', 'desc')->paginate(20);
         $reportCards->appends($request->query());
 
         return view('app.report-cards.index', compact('reportCards', 'schoolYears', 'selectedYearId'));
@@ -79,7 +79,7 @@ class ReportCardController extends Controller
                 abort(403);
             }
 
-            $students = $class->students()->where('status', 'active')->orderBy('last_name')->get();
+            $students = $class->students()->where('status', 'active')->orderBy('last_name')->orderBy('first_name')->get();
 
             $subjects = Subject::where('school_id', $schoolId)
                 ->where('school_year_id', $currentYear?->id)
@@ -442,7 +442,7 @@ class ReportCardController extends Controller
             ->ordered()
             ->get();
 
-        $students = $class->students()->where('status', 'active')->orderBy('last_name')->get();
+        $students = $class->students()->where('status', 'active')->orderBy('last_name')->orderBy('first_name')->get();
 
         return view('app.report-cards.edit', compact(
             'reportCard',
@@ -623,7 +623,7 @@ class ReportCardController extends Controller
             });
         }
 
-        $reportCards = $query->orderBy('school_class_id')->orderBy('student_id')->get();
+        $reportCards = $query->orderBy('school_class_id')->orderByStudentName()->get();
 
         if ($reportCards->isEmpty()) {
             return back()->with('error', 'Aucun bulletin trouvé pour ces critères.');

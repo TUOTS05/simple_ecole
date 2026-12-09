@@ -17,7 +17,7 @@
             {{ strtoupper(substr($student->first_name, 0, 1)) }}{{ strtoupper(substr($student->last_name, 0, 1)) }}
         </div>
         <div class="flex-grow">
-            <h1 class="text-xl font-bold">{{ $student->first_name }} {{ $student->last_name }}</h1>
+            <h1 class="text-xl font-bold"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
             <p class="opacity-90 text-sm mt-1">
                 {{ $schoolClass->name ?? 'Classe non assignée' }}
                 @if($student->school) · {{ $student->school->name }} @endif

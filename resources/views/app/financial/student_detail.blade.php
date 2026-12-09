@@ -17,7 +17,7 @@
     <!-- En-tête avec boutons d'export -->
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h2 class="text-2xl font-bold text-gray-800">{{ $student->first_name }} {{ $student->last_name }}</h2>
+            <h2 class="text-2xl font-bold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h2>
             <p class="text-gray-600 mt-1">
                 Matricule : <span class="font-mono font-semibold">{{ $student->matricule ?? 'N/A' }}</span> | 
                 Classe : <span class="font-semibold text-primary">{{ $enrollment->schoolClass->name ?? 'N/A' }}</span>

@@ -161,7 +161,7 @@
                         <tr class="hover:bg-gray-50 transition">
                             <td class="py-3 px-4 text-sm text-gray-800">{{ \Carbon\Carbon::parse($payment->payment_date)->format('d/m/Y') }}</td>
                             <td class="py-3 px-4 font-medium text-gray-800">
-                                {{ $payment->subscription->student->last_name }} {{ $payment->subscription->student->first_name }}
+                                <span class="{{ $payment?->subscription?->student?->gender_class }}">{{ $payment->subscription->student->last_name }} {{ $payment->subscription->student->first_name }}</span>
                                 <div class="text-xs text-gray-500 font-mono">{{ $payment->subscription->student->matricule }}</div>
                             </td>
                             <td class="py-3 px-4 text-sm text-gray-600">{{ $payment->subscription->gouterRate->schoolClass->name ?? 'N/A' }}</td>

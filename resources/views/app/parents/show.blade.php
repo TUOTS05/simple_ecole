@@ -53,7 +53,7 @@
                             {{ strtoupper(substr($child->first_name, 0, 1)) }}{{ strtoupper(substr($child->last_name, 0, 1)) }}
                         </div>
                         <div>
-                            <p class="text-sm font-semibold text-gray-900">{{ $child->first_name }} {{ strtoupper($child->last_name) }}</p>
+                            <p class="text-sm font-semibold text-gray-900"><span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ strtoupper($child->last_name) }}</span></p>
                             <p class="text-xs text-gray-500">
                                 Matricule {{ $child->matricule ?? 'N/A' }}
                                 @if($child->classes->isNotEmpty())

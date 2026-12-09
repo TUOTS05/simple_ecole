@@ -105,7 +105,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="py-3 px-4 text-sm font-mono text-gray-600">{{ $student->matricule }}</td>
                         <td class="py-3 px-4 font-medium text-gray-800">
-                            {{ strtoupper($student->last_name) }} {{ $student->first_name }}
+                            <span class="{{ $student?->gender_class }}">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</span>
                         </td>
                         
                         @if($selectedMonth)

@@ -29,8 +29,8 @@ class ExtraAttendanceController extends Controller
                 ->where('extra_id', $extraId)
                 ->where('status', 'active')
                 ->with(['student', 'attendances' => fn ($q) => $q->where('date', $date)])
-                ->get()
-                ->sortBy(fn ($s) => $s->student->last_name.$s->student->first_name);
+                ->orderByStudentName()
+                ->get();
         }
 
         return view('app.extras.attendances.index', compact('extras', 'extraId', 'date', 'subscriptions'));

@@ -30,7 +30,7 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse($children as $child)
                 <tr>
-                    <td class="py-2 px-3"><a href="{{ route('app.creche.supplies.index', $child) }}" class="text-primary font-medium hover:underline">{{ $child->first_name }} {{ $child->last_name }}</a></td>
+                    <td class="py-2 px-3"><a href="{{ route('app.creche.supplies.index', $child) }}" class="text-primary font-medium hover:underline"><span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ $child->last_name }}</span></a></td>
                     <td class="py-2 px-3">{{ $child->crecheClass()?->name }}</td>
                     <td class="py-2 px-3">
                         @forelse($child->supplies as $supply)

@@ -89,13 +89,14 @@ class AttendanceController extends Controller
                     'students.matricule',
                     'students.first_name',
                     'students.last_name',
+                    'students.gender',
                     DB::raw("SUM(CASE WHEN attendances.period = 'matin' THEN 4 WHEN attendances.period = 'apres_midi' THEN 3 ELSE 0 END) as total_hours")
                 )
                 ->join('students', 'attendances.student_id', '=', 'students.id')
                 ->where('attendances.school_class_id', $selectedClassId)
                 ->where('attendances.status', 'absent') // On ne compte que les absences
                 ->whereBetween('attendances.date', [$startDate, $endDate]) // Respecte les filtres "Du" et "Au"
-                ->groupBy('students.id', 'students.matricule', 'students.first_name', 'students.last_name')
+                ->groupBy('students.id', 'students.matricule', 'students.first_name', 'students.last_name', 'students.gender')
                 ->orderBy('total_hours', 'desc') // Trie par les plus grands absents en premier
                 ->get();
         }
@@ -213,8 +214,9 @@ class AttendanceController extends Controller
             ->where('school_class_id', $classId)
             ->groupBy('date', 'period')
             ->orderBy('date', 'desc')
-            ->get()
-            ->map(fn ($row) => (array) $row);
+            ->orderBy('period')
+            ->paginate(20)
+            ->through(fn ($row) => (array) $row);
 
         return view('teacher.attendance.history', compact('class', 'attendances'));
     }

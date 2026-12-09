@@ -34,7 +34,7 @@
             @endif
         </div>
         <div class="flex-1">
-            <h1 class="text-2xl font-bold text-gray-900">{{ $student->first_name }} {{ strtoupper($student->last_name) }}</h1>
+            <h1 class="text-2xl font-bold text-gray-900"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ strtoupper($student->last_name) }}</span></h1>
             <p class="text-sm text-gray-500">Matricule {{ $student->matricule ?: '—' }}</p>
             <div class="mt-3 flex flex-wrap gap-2 text-sm">
                 @if($group)<span class="px-3 py-1 rounded-full bg-pink-100 text-pink-800">🍼 {{ $group->name }}</span>@endif

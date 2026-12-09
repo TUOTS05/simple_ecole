@@ -18,7 +18,7 @@
             <div class="flex items-start justify-between mb-6">
                 <div>
                     <h1 class="text-3xl font-bold text-gray-800 mb-2">
-                        {{ $enrollment->student->last_name }} {{ $enrollment->student->first_name }}
+                        <span class="{{ $enrollment?->student?->gender_class }}">{{ $enrollment->student->last_name }} {{ $enrollment->student->first_name }}</span>
                     </h1>
                     <p class="text-gray-600">
                         {{ $enrollment->schoolYear->name }} 

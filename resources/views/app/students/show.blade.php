@@ -24,7 +24,7 @@
                 <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
             </a>
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</h1>
+                <h1 class="text-2xl font-bold text-gray-900"><span class="{{ $student?->gender_class }}">{{ strtoupper($student->last_name) }} {{ $student->first_name }}</span></h1>
                 <p class="text-sm text-gray-500 mt-1">Matricule : <span class="font-mono font-semibold text-gray-700">{{ $student->matricule }}</span></p>
             </div>
         </div>
@@ -60,7 +60,7 @@
                         <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
                     @endif
                 </div>
-                <h2 class="text-xl font-bold text-gray-900">{{ $student->first_name }} {{ $student->last_name }}</h2>
+                <h2 class="text-xl font-bold text-gray-900"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h2>
                 <p class="text-sm text-gray-500 mb-4">{{ $student->gender === 'M' ? 'Masculin' : 'Féminin' }} • Né(e) le {{ $student->birth_date ? $student->birth_date->format('d/m/Y') : 'N/A' }}</p>
                 
                 @if($student->status === 'active')

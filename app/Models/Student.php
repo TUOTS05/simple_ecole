@@ -66,6 +66,19 @@ class Student extends Model
         'documents' => 'array',
     ];
 
+    /**
+     * Classe CSS qui colore le nom selon le sexe : filles en rouge, garçons dans la couleur
+     * choisie par l'école (voir le layout). Vide si le sexe n'est pas renseigné.
+     */
+    public function getGenderClassAttribute(): string
+    {
+        return match (strtoupper((string) $this->gender)) {
+            'F' => 'gender-f',
+            'M' => 'gender-m',
+            default => '',
+        };
+    }
+
     // Relations
     public function school(): BelongsTo
     {

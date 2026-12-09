@@ -255,7 +255,7 @@ class GouterController extends Controller
             $query->whereHas('gouterRate', fn ($q) => $q->where('school_class_id', $classId));
         }
 
-        $subscriptions = $query->get();
+        $subscriptions = $query->orderByStudentName()->paginate(20)->withQueryString();
         $classes = SchoolClass::where('school_id', $schoolId)
             ->whereIn(DB::raw('LOWER(cycle)'), $this->gouterCycles())
             ->orderBy('name')

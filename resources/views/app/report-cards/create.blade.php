@@ -111,7 +111,7 @@
                         <tr class="hover:bg-gray-50">
                             <td class="border border-gray-300 px-3 py-3 font-semibold sticky left-0 bg-white z-10">
                                 <div class="text-sm">
-                                    <div>{{ $student->last_name }} {{ $student->first_name }}</div>
+                                    <div><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></div>
                                     <div class="text-xs text-gray-500">{{ $student->matricule ?? 'N/A' }}</div>
                                 </div>
                             </td>

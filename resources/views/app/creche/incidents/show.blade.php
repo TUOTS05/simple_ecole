@@ -46,7 +46,7 @@
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h1 class="text-xl font-bold text-gray-900">⚠ {{ $incident->type_label }} — {{ $student->first_name }} {{ $student->last_name }}</h1>
+                <h1 class="text-xl font-bold text-gray-900">⚠ {{ $incident->type_label }} — <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
                 <p class="text-sm text-gray-500">
                     {{ $incident->occurred_on->format('d/m/Y') }} à {{ $incident->timeLabel() }}
                     @if($incident->schoolClass) · {{ $incident->schoolClass->name }} @endif

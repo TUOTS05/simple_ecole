@@ -132,7 +132,7 @@
         @endphp
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-3">
             <div class="flex items-center justify-between gap-2">
-                <a href="{{ route('app.creche.journal.child', $child) }}" class="font-semibold text-gray-900 hover:underline">{{ $child->first_name }} {{ $child->last_name }}</a>
+                <a href="{{ route('app.creche.journal.child', $child) }}" class="font-semibold text-gray-900 hover:underline"><span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ $child->last_name }}</span></a>
                 <div class="flex gap-2 text-xs text-gray-600">
                     @if($n = $events->where('event_type', 'bottle')->count())<span>🍼 {{ $n }}</span>@endif
                     @if($n = $events->whereIn('event_type', ['meal', 'snack'])->count())<span>🍽️ {{ $n }}</span>@endif

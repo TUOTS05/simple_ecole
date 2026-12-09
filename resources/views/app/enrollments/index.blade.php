@@ -165,7 +165,7 @@
                         <!-- Élève -->
                         <td class="py-3 px-4">
                             <div class="font-semibold text-gray-900">
-                                {{ $enrollment->student->last_name }} {{ $enrollment->student->first_name }}
+                                <span class="{{ $enrollment?->student?->gender_class }}">{{ $enrollment->student->last_name }} {{ $enrollment->student->first_name }}</span>
                             </div>
                             <div class="text-xs text-gray-500">Mat: {{ $enrollment->student->matricule ?? 'N/A' }}</div>
                         </td>

@@ -26,7 +26,7 @@ class SubscriptionController extends Controller
     {
         $schools = School::orderBy('name')->get();
         $plans = SubscriptionPlan::where('is_active', true)->orderBy('yearly_price')->get();
-        $contracts = Contract::with('school')->latest()->get();
+        $contracts = Contract::with('school')->latest()->paginate(20);
 
         return view('superadmin.subscriptions.index', compact('schools', 'plans', 'contracts'));
     }

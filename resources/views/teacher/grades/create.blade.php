@@ -84,7 +84,7 @@
                         @foreach($students as $student)
                         <tr class="hover:bg-gray-50 transition">
                             <td class="py-3 px-4">
-                                <div class="font-semibold text-gray-800">{{ $student->last_name }} {{ $student->first_name }}</div>
+                                <div class="font-semibold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></div>
                             </td>
                             <td class="py-3 px-4 text-center">
                                 <input type="number" name="grades[{{ $student->id }}][score]" step="0.5" min="0" class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-center">

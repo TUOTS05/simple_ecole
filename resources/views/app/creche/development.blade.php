@@ -24,7 +24,7 @@
     @endif
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4">
-        <h1 class="text-xl font-bold text-gray-900">🌱 {{ $student->first_name }} {{ $student->last_name }}</h1>
+        <h1 class="text-xl font-bold text-gray-900">🌱 <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h1>
         <p class="text-sm text-gray-500">Repères d'éveil, sans note ni classement : ce qui est observé, ce qui est en cours, ce qui est à stimuler.</p>
 
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -68,7 +68,7 @@
                 @endif
             </div>
             <div class="flex-1 min-w-0">
-                <a href="{{ route('app.creche.children.show', $child) }}" class="font-semibold text-gray-900 hover:underline">{{ $child->first_name }} {{ $child->last_name }}</a>
+                <a href="{{ route('app.creche.children.show', $child) }}" class="font-semibold text-gray-900 hover:underline"><span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ $child->last_name }}</span></a>
                 <div class="text-sm text-gray-600">
                     @switch($status)
                         @case('present')

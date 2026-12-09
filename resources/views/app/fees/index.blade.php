@@ -120,5 +120,6 @@
             </tbody>
         </table>
     </div>
+    <div class="px-4 py-3">{{ $fees->links() }}</div>
     
 @endsection

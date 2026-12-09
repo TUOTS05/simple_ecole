@@ -249,7 +249,7 @@
                             <div class="flex justify-between items-center p-3 bg-red-50 rounded-lg">
                                 <div>
                                     <p class="font-semibold text-gray-800">
-                                        {{ $student->last_name ?? 'Inconnu' }} {{ $student->first_name ?? '' }}
+                                        <span class="{{ $student?->gender_class }}">{{ $student->last_name ?? 'Inconnu' }} {{ $student->first_name ?? '' }}</span>
                                     </p>
                                     <p class="text-sm text-gray-600">
                                         {{ $installment->description }} (Échu le {{ \Carbon\Carbon::parse($installment->due_date)->format('d/m/Y') }})
@@ -279,7 +279,7 @@
                             <div class="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
                                 <div>
                                     <p class="font-semibold text-gray-800">
-                                        {{ $student->last_name }} {{ $student->first_name }}
+                                        <span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span>
                                     </p>
                                     <p class="text-sm text-gray-600">
                                         Matricule : {{ $student->matricule }}

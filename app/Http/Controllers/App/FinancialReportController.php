@@ -86,6 +86,7 @@ class FinancialReportController extends Controller
                 'students.matricule',
                 'students.first_name',
                 'students.last_name',
+                'students.gender',
                 DB::raw('COALESCE(SUM(student_installments.amount), 0) as total_du'),
                 DB::raw('COALESCE(SUM(student_installments.paid_amount), 0) as total_paye'),
                 DB::raw('COALESCE(SUM(student_installments.amount), 0) - COALESCE(SUM(student_installments.paid_amount), 0) as total_reste')
@@ -95,7 +96,7 @@ class FinancialReportController extends Controller
             ->where('enrollments.school_id', $schoolId)
             ->where('enrollments.school_class_id', $classId)
             ->where('enrollments.school_year_id', $schoolYearId)
-            ->groupBy('students.id', 'students.matricule', 'students.first_name', 'students.last_name')
+            ->groupBy('students.id', 'students.matricule', 'students.first_name', 'students.last_name', 'students.gender')
             ->orderBy('students.last_name')
             ->orderBy('students.first_name')
             ->get()

@@ -178,7 +178,7 @@
                 <tr class="hover:bg-gray-50 transition">
                     <td class="py-3 px-4 text-sm font-mono text-gray-600">{{ $student->matricule ?? 'N/A' }}</td>
                     <td class="py-3 px-4 font-medium text-gray-800">
-                        {{ strtoupper($student->last_name) }} {{ ucfirst($student->first_name) }}
+                        <span class="{{ \App\Models\Student::genderClassFor($student->gender ?? null) }}">{{ strtoupper($student->last_name) }} {{ ucfirst($student->first_name) }}</span>
                     </td>
                     <td class="py-3 px-4 text-center">
                         @if($student->total_hours > 0)

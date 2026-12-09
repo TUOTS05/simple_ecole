@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Traits\OrdersByStudentName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CanteenSubscription extends Model
 {
+    use OrdersByStudentName;
     protected $fillable = [
         'school_id', 'student_id', 'school_year_id', 'canteen_rate_id',
         'total_amount', 'paid_amount', 'remaining_amount', 'status', 'notes',

@@ -52,6 +52,7 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="px-4 py-3">{{ $attendances->links() }}</div>
             </div>
         @else
             <div class="bg-white rounded-xl shadow-sm p-12 text-center">

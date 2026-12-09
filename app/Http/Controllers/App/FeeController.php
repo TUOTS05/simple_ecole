@@ -23,7 +23,8 @@ class FeeController extends Controller
             ->when($request->filled('fee_type'), fn ($query) => $query->where('fee_type', $request->string('fee_type')->toString()))
             ->orderByDesc('school_year_id')
             ->orderBy('level')
-            ->get();
+            ->paginate(20)
+            ->withQueryString();
 
         $schoolYears = SchoolYear::where('school_id', $schoolId)->orderByDesc('start_date')->get();
 

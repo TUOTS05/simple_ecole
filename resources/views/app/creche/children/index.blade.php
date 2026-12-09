@@ -47,7 +47,7 @@
                 <tr class="hover:bg-gray-50">
                     <td class="py-3 px-4">
                         <a href="{{ route('app.creche.children.show', $child) }}" class="font-semibold text-primary hover:underline">
-                            {{ $child->last_name }} {{ $child->first_name }}
+                            <span class="{{ $child?->gender_class }}">{{ $child->last_name }} {{ $child->first_name }}</span>
                         </a>
                         <div class="text-xs text-gray-500">{{ $child->matricule }}</div>
                     </td>

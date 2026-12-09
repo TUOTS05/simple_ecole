@@ -38,6 +38,9 @@
         .app-main img, .app-main video, .app-main iframe { max-width: 100%; }
         .app-main input, .app-main select, .app-main textarea { max-width: 100%; }
         .app-main .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+        /* Noms des élèves selon le sexe (couleur des garçons choisie par l'école) */
+        .gender-f { color: {{ \App\Support\SchoolSettings::GIRL_COLOR }} !important; }
+        .gender-m { color: {{ \App\Support\SchoolSettings::boyColor($currentSchool) }} !important; }
         @media (max-width: 639.98px) {
             /* Évite le zoom automatique d'iOS sur les champs (police < 16 px) */
             .app-main input:not([type=checkbox]):not([type=radio]), .app-main select, .app-main textarea { font-size: 16px; }

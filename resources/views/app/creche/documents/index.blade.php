@@ -36,5 +36,6 @@
         <p class="p-8 text-center text-gray-500">Aucun document publié.</p>
         @endforelse
     </div>
+    <div class="px-4 py-3">{{ $documents->links() }}</div>
 </div>
 @endsection

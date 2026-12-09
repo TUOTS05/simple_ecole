@@ -22,8 +22,7 @@ class SmsSettingsController extends Controller
         // Historique des SMS
         $recentSms = SmsLog::where('school_id', $schoolId)
             ->orderBy('created_at', 'desc')
-            ->take(20)
-            ->get();
+            ->paginate(20);
 
         return view('app.settings.sms', compact('school', 'clientId', 'clientSecret', 'recentSms'));
     }

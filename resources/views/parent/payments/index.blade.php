@@ -10,7 +10,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">💳 Suivi des Paiements</h1>
-            <p class="text-sm text-gray-500">Situation financière de {{ $student->first_name }} {{ $student->last_name }}</p>
+            <p class="text-sm text-gray-500">Situation financière de <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></p>
         </div>
     </div>
 

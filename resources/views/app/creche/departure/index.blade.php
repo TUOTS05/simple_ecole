@@ -89,7 +89,7 @@
                 @endif
             </div>
             <div class="min-w-0">
-                <div class="font-semibold text-gray-900">{{ $child->first_name }} {{ $child->last_name }}</div>
+                <div class="font-semibold text-gray-900"><span class="{{ $child?->gender_class }}">{{ $child->first_name }} {{ $child->last_name }}</span></div>
                 <div class="text-sm text-gray-500">{{ $child->crecheClass()?->name }}</div>
                 <div class="text-xs mt-0.5">
                     @if($attendance?->status === 'present')

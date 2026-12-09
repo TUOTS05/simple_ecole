@@ -8,6 +8,7 @@ use App\Support\SchoolNumbering;
 use App\Support\SchoolSettings;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Page « Personnalisation » de l'école : espace (couleur, sigle, en-têtes des documents),
@@ -57,6 +58,7 @@ class SchoolCustomizationController extends Controller
             'identity_header_line1' => 'nullable|string|max:120',
             'identity_header_line2' => 'nullable|string|max:120',
             'identity_primary_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'identity_boy_color' => ['nullable', Rule::in(array_keys(SchoolSettings::BOY_COLORS))],
 
             'matricule_pattern' => ['required', 'string', 'max:40', $patternRule],
             'matricule_code' => 'nullable|alpha_num|max:6',
@@ -101,6 +103,7 @@ class SchoolCustomizationController extends Controller
             'header_line1' => $v['identity_header_line1'],
             'header_line2' => $v['identity_header_line2'],
             'primary_color' => strtoupper($v['identity_primary_color']),
+            'boy_color' => $v['identity_boy_color'] ?? 'blue',
         ];
         $settings['matricule'] = [
             'pattern' => trim($v['matricule_pattern']),

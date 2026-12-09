@@ -72,6 +72,21 @@
                     <p class="text-xs text-gray-500 mt-1">Boutons, menu actif et en-têtes de votre espace (et de celui de votre personnel).</p>
                 </div>
                 <div>
+                    <label class="{{ $label }}">Couleur des noms dans les listes</label>
+                    @php $boyColor = old('identity_boy_color', $s('identity.boy_color')); @endphp
+                    <div class="flex flex-wrap items-center gap-4 py-2">
+                        <span class="text-sm font-semibold" style="color: {{ \App\Support\SchoolSettings::GIRL_COLOR }}">Filles : rouge</span>
+                        <span class="text-sm text-gray-700">Garçons :</span>
+                        @foreach(\App\Support\SchoolSettings::BOY_COLORS as $key => $option)
+                        <label class="inline-flex items-center gap-2 text-sm font-semibold" style="color: {{ $option['hex'] }}">
+                            <input type="radio" name="identity_boy_color" value="{{ $key }}" {{ $boyColor === $key ? 'checked' : '' }}>
+                            {{ $option['label'] }}
+                        </label>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Les noms des élèves sont colorés selon leur sexe dans toutes les listes.</p>
+                </div>
+                <div>
                     <label class="{{ $label }}">Sigle / nom court</label>
                     <input type="text" name="identity_short_name" value="{{ $s('identity.short_name') }}" maxlength="30" placeholder="{{ $school->name }}" class="{{ $input }}">
                     <p class="text-xs text-gray-500 mt-1">Affiché en haut du menu à la place du nom complet.</p>

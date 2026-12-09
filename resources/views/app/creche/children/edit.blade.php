@@ -34,7 +34,7 @@
         @method('PUT')
 
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 space-y-4">
-            <h2 class="text-lg font-semibold text-gray-800">📋 Informations générales — {{ $student->first_name }} {{ $student->last_name }}</h2>
+            <h2 class="text-lg font-semibold text-gray-800">📋 Informations générales — <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></h2>
             <p class="text-xs text-gray-500">Identité, adresse et famille se modifient sur la fiche élève (commune à toute la scolarité).</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>

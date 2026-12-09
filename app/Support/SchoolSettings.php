@@ -27,6 +27,8 @@ class SchoolSettings
             'header_line1' => null,      // Ex. « République de Côte d'Ivoire »
             'header_line2' => null,      // Ex. « Ministère de l'Éducation Nationale »
             'primary_color' => '#87CEEB',
+            // Couleur des noms dans les listes : filles en rouge, garçons en bleu ou en noir
+            'boy_color' => 'blue',
         ],
         // Matricule de l'élève
         'matricule' => [
@@ -119,6 +121,14 @@ class SchoolSettings
         ],
     ];
 
+    /** Couleurs des noms selon le sexe (filles toujours en rouge). */
+    public const GIRL_COLOR = '#DC2626';
+
+    public const BOY_COLORS = [
+        'blue' => ['label' => 'Bleu', 'hex' => '#1D4ED8'],
+        'black' => ['label' => 'Noir', 'hex' => '#111827'],
+    ];
+
     public const TOKENS = [
         '{ANNEE}' => 'Année sur 4 chiffres (2026)',
         '{AA}' => 'Année sur 2 chiffres (26)',
@@ -152,6 +162,14 @@ class SchoolSettings
         }
 
         return (string) (end($scale)['label'] ?? '');
+    }
+
+    /** Couleur #RRGGBB des noms de garçons choisie par l'école. */
+    public static function boyColor(?School $school): string
+    {
+        $key = (string) self::get($school, 'identity.boy_color');
+
+        return (self::BOY_COLORS[$key] ?? self::BOY_COLORS['blue'])['hex'];
     }
 
     /** Assombrit une couleur #RRGGBB (survol des boutons « primary-dark »). */

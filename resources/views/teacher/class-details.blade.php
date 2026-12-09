@@ -53,7 +53,7 @@
                     <tr class="hover:bg-gray-50 transition">
                         <td class="px-6 py-4 font-mono text-sm text-gray-600">{{ $student->matricule ?? 'N/A' }}</td>
                         <td class="px-6 py-4">
-                            <span class="font-semibold text-gray-800">{{ $student->last_name }} {{ $student->first_name }}</span>
+                            <span class="font-semibold text-gray-800"><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></span>
                         </td>
                         <td class="px-6 py-4 text-right">
                             <a href="#" class="text-primary hover:text-primary-dark text-sm font-semibold">Voir le dossier →</a>

@@ -110,7 +110,7 @@
                 @forelse($refunds as $refund)
                 <tr class="hover:bg-gray-50 transition">
                     <td class="py-3 px-4 text-sm text-gray-600">{{ $refund->processed_at->format('d/m/Y') }}</td>
-                    <td class="py-3 px-4 font-medium text-gray-800">{{ $refund->subscription->student->last_name }} {{ $refund->subscription->student->first_name }}</td>
+                    <td class="py-3 px-4 font-medium text-gray-800"><span class="{{ $refund?->subscription?->student?->gender_class }}">{{ $refund->subscription->student->last_name }} {{ $refund->subscription->student->first_name }}</span></td>
                     <td class="py-3 px-4 text-sm text-gray-600">{{ $refund->subscription->extra->name }}</td>
                     <td class="py-3 px-4 text-right font-semibold text-red-600">-{{ number_format($refund->amount, 0, ',', ' ') }} FCFA</td>
                     <td class="py-3 px-4 text-sm text-gray-600">{{ $refund->reason ?: '—' }}</td>

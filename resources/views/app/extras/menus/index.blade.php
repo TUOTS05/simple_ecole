@@ -40,7 +40,7 @@
             <h4 class="font-semibold text-orange-800 mb-2">⚠️ Élèves avec restrictions alimentaires / allergies ({{ $studentsWithRestrictions->count() }})</h4>
             <ul class="text-sm text-orange-800 space-y-1">
                 @foreach($studentsWithRestrictions as $student)
-                <li><strong>{{ $student->last_name }} {{ $student->first_name }}</strong> — {{ $student->dietary_restrictions }}</li>
+                <li><strong><span class="{{ $student?->gender_class }}">{{ $student->last_name }} {{ $student->first_name }}</span></strong> — {{ $student->dietary_restrictions }}</li>
                 @endforeach
             </ul>
         </div>

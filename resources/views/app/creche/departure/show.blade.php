@@ -53,7 +53,7 @@
             @endif
         </div>
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">{{ $student->first_name }} {{ strtoupper($student->last_name) }}</h1>
+            <h1 class="text-2xl font-bold text-gray-900"><span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ strtoupper($student->last_name) }}</span></h1>
             <p class="text-gray-600">{{ $group?->name }} · {{ $student->matricule }}</p>
             <p class="text-sm mt-1">
                 @if($onSite)

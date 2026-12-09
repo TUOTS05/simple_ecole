@@ -172,8 +172,9 @@ class ExtraTransportController extends Controller
                 ->where('extra_id', $extraId)
                 ->where('status', 'active')
                 ->with('student', 'transportAssignment.route', 'transportAssignment.stop', 'transportAssignment.vehicle')
-                ->get()
-                ->sortBy(fn ($s) => $s->student->last_name.$s->student->first_name);
+                ->orderByStudentName()
+                ->paginate(20)
+                ->withQueryString();
         }
 
         return view('app.extras.transport.assignments', compact('extras', 'extraId', 'routes', 'subscriptions'));

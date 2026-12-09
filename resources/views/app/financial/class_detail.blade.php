@@ -55,7 +55,7 @@
                         <td class="py-3 px-4 font-medium text-gray-800">
                             <a href="{{ route('app.financial.student_detail', ['studentId' => $student->student_id, 'school_year_id' => $schoolYearId]) }}" 
                                class="text-primary hover:text-primary-dark hover:underline flex items-center gap-1 transition">
-                                {{ strtoupper($student->last_name) }} {{ ucfirst($student->first_name) }}
+                                <span class="{{ \App\Models\Student::genderClassFor($student->gender ?? null) }}">{{ strtoupper($student->last_name) }} {{ ucfirst($student->first_name) }}</span>
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                                 </svg>

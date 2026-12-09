@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Traits\OrdersByStudentName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Attendance extends Model
 {
+    use OrdersByStudentName;
     protected $fillable = [
         'school_id',
         'student_id',

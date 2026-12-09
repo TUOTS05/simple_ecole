@@ -108,7 +108,7 @@
                         @forelse($recentPayments as $payment)
                             <tr class="border-t">
                                 <td class="py-2 px-4 whitespace-nowrap">{{ $payment->created_at->format('H:i') }}</td>
-                                <td class="py-2 px-4">{{ $payment->enrollment?->student?->last_name }} {{ $payment->enrollment?->student?->first_name }}</td>
+                                <td class="py-2 px-4"><span class="{{ $payment?->enrollment?->student?->gender_class }}">{{ $payment->enrollment?->student?->last_name }} {{ $payment->enrollment?->student?->first_name }}</span></td>
                                 <td class="py-2 px-4">{{ $methods[$payment->payment_method] ?? $payment->payment_method }}</td>
                                 <td class="py-2 px-4 text-right font-semibold whitespace-nowrap">{{ $fcfa($payment->amount) }}</td>
                             </tr>

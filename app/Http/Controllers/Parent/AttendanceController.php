@@ -39,6 +39,13 @@ class AttendanceController extends Controller
             ->orderBy('date', 'desc')
             ->get();
 
+        // Liste affichée, paginée (les statistiques portent sur toute la période)
+        $attendanceList = Attendance::where('student_id', $studentId)
+            ->whereBetween('date', [$startDate, $endDate])
+            ->orderBy('date', 'desc')
+            ->paginate(20)
+            ->withQueryString();
+
         // 6. Statistiques basées sur la période filtrée
         $totalDays = $attendances->count();
         $presentCount = $attendances->where('status', 'present')->count();
@@ -48,7 +55,7 @@ class AttendanceController extends Controller
         $attendanceRate = $totalDays > 0 ? round(($presentCount / $totalDays) * 100, 1) : 0;
 
         return view('parent.attendance.index', compact(
-            'student', 'siblings', 'schoolClassName', 'attendances',
+            'student', 'siblings', 'schoolClassName', 'attendances', 'attendanceList',
             'totalDays', 'presentCount', 'absentCount', 'lateCount', 'excusedCount', 'attendanceRate',
             'startDate', 'endDate' // Passés à la vue pour le formulaire
         ));

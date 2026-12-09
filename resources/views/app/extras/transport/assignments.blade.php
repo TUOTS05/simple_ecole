@@ -51,7 +51,7 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse($subscriptions as $sub)
                 <tr>
-                    <td class="py-2 px-3 font-medium">{{ $sub->student->last_name }} {{ $sub->student->first_name }}</td>
+                    <td class="py-2 px-3 font-medium"><span class="{{ $sub?->student?->gender_class }}">{{ $sub->student->last_name }} {{ $sub->student->first_name }}</span></td>
                     <td class="py-2 px-3 text-gray-600">
                         @if($sub->transportAssignment)
                         {{ $sub->transportAssignment->route->name }} — {{ $sub->transportAssignment->stop->label ?? 'N/A' }}
@@ -92,6 +92,7 @@
             </tbody>
         </table>
         </div>
+        @if(method_exists($subscriptions, 'links'))<div class="px-4 py-3">{{ $subscriptions->links() }}</div>@endif
     </div>
     @endif
     @endif

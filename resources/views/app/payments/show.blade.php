@@ -21,7 +21,7 @@
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <p class="text-sm text-gray-600">Élève</p>
-                    <p class="text-lg font-semibold">{{ $payment->enrollment->student->last_name }} {{ $payment->enrollment->student->first_name }}</p>
+                    <p class="text-lg font-semibold"><span class="{{ $payment?->enrollment?->student?->gender_class }}">{{ $payment->enrollment->student->last_name }} {{ $payment->enrollment->student->first_name }}</span></p>
                 </div>
                 <div>
                     <p class="text-sm text-gray-600">Année Scolaire</p>

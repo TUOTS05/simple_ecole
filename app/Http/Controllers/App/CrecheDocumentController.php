@@ -25,7 +25,7 @@ class CrecheDocumentController extends Controller
     public function index()
     {
         $school = $this->school();
-        $documents = CareDocument::where('school_id', $school->id)->with(['schoolClass', 'student'])->withCount('signatures')->latest()->get();
+        $documents = CareDocument::where('school_id', $school->id)->with(['schoolClass', 'student'])->withCount('signatures')->latest()->paginate(20);
 
         return view('app.creche.documents.index', [
             'documents' => $documents,

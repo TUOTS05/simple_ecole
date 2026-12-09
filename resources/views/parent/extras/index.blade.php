@@ -43,7 +43,7 @@ $statusColors = [
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">🧩 Mes Extras</h1>
-            <p class="text-sm text-gray-500">Services souscrits pour {{ $student->first_name }} {{ $student->last_name }}</p>
+            <p class="text-sm text-gray-500">Services souscrits pour <span class="{{ $student?->gender_class }}">{{ $student->first_name }} {{ $student->last_name }}</span></p>
         </div>
         <a href="{{ route('parent.extras.catalogue', $student->id) }}" class="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition text-center">
             + Demander un nouveau service

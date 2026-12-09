@@ -82,7 +82,7 @@ class GradeController extends Controller
         $selectedMonth = request('month');
 
         // 3. Élèves de la classe
-        $students = $class->students()->where('status', 'active')->orderBy('last_name')->get();
+        $students = $class->students()->where('status', 'active')->orderBy('last_name')->orderBy('first_name')->get();
 
         // 4. Notes existantes pour cette sélection (pour pré-remplir le tableau)
         $existingGrades = collect();
